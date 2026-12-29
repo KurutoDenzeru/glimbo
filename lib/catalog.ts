@@ -82,7 +82,7 @@ export const BRANDS: readonly BrandPreset[] = [
   { id: 'microsoft-365', name: 'Microsoft 365', category: 'Software', color: '#FFFFFF', aliases: ['Office 365', 'Microsoft Office'] },
   { id: 'adobe', name: 'Adobe Creative Cloud', category: 'Software', color: '#EC1C24', aliases: ['Adobe', 'Creative Cloud'] },
   { id: 'notion', name: 'Notion', category: 'Software', color: '#FFFFFF' },
-  { id: 'figma', name: 'Figma', category: 'Software', color: '#1E1E1E' },
+  { id: 'figma', name: 'Figma', category: 'Software', color: '#FFFFFF' },
   { id: 'canva', name: 'Canva', category: 'Software', color: '#7C3AED', aliases: ['Canva Pro'] },
   { id: 'slack', name: 'Slack', category: 'Software', color: '#4A154B' },
   { id: 'onepassword', name: '1Password', category: 'Software', color: '#0369A1' },
@@ -104,7 +104,7 @@ export const BRANDS: readonly BrandPreset[] = [
   { id: 'paramount-plus', name: 'Paramount+', category: 'Entertainment & Media', color: '#0064FF', aliases: ['Paramount'] },
   { id: 'peacock', name: 'Peacock', category: 'Entertainment & Media', color: '#111827' },
 
-  { id: 'spotify', name: 'Spotify', category: 'Music', color: '#1DB954' },
+  { id: 'spotify', name: 'Spotify', category: 'Music', color: '#121212' },
   { id: 'apple-music', name: 'Apple Music', category: 'Music', color: '#FA2D48' },
   { id: 'youtube-music', name: 'YouTube Music', category: 'Music', color: '#FF0000' },
   { id: 'tidal', name: 'Tidal', category: 'Music', color: '#000000' },

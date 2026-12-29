@@ -10,7 +10,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     key: 'welcome',
     title: 'Welcome to Glimbo',
     body: 'Track every subscription in one calm place. See monthly totals, upcoming renewals, and what drains your budget.',
-    brands: ['claude', 'chatgpt', 'netflix', 'spotify', 'icloud'],
+    brands: ['notion', 'google-one', 'figma', 'dropbox', 'netflix', 'spotify'],
   },
   {
     key: 'brands',
