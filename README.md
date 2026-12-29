@@ -1,46 +1,12 @@
 # 📡 Glimbo — Local-First Subscription Tracker
 
-[![Expo SDK](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo)](https://docs.expo.dev)
-[![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react)](https://reactnative.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Platforms](https://img.shields.io/badge/Platforms-iOS%20%7C%20Android%20%7C%20Web-0E7C66)](#-tech-stack)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](./LICENSE)
+[![Expo](https://shieldcn.dev/badge/Expo-SDK%2058-000020.svg?variant=branded&size=xs&logo=expo)](https://docs.expo.dev)
+[![React Native](https://shieldcn.dev/badge/React%20Native-0.88-61dafb.svg?variant=branded&size=xs&logo=react)](https://reactnative.dev)
+[![TypeScript](https://shieldcn.dev/badge/TypeScript-strict-3178c6.svg?variant=branded&size=xs&logo=typescript)](https://www.typescriptlang.org)
+[![Platforms](https://shieldcn.dev/badge/platforms-iOS%20%7C%20Android%20%7C%20Web-0e7c66.svg?variant=branded&size=xs&logo=expo)](#-getting-started)
+[![Apache-2.0](https://shieldcn.dev/badge/license-Apache--2.0-2563eb.svg?variant=branded&size=xs&logo=opensourceinitiative)](./LICENSE)
 
 Local-first subscription tracker for iOS, Android, and web. Track renewals, spending, and provider icons with native Expo UI, calendar sync, local reminders, and no account or server.
-
-## ✨ Features
-
-- **Native UI on every platform**: SwiftUI on iOS and Jetpack Compose on Android through `@expo/ui`. Web uses React Native Web with a sidebar and dock.
-- **Dashboard**: Monthly total, next renewal, upcoming renewals, and top spending categories.
-- **Subscriptions**: Active, all, and cancelled lists with swipe actions on iOS and row actions on Android.
-- **Provider picker**: Filter by category and pick from AI, Cloud, Software, Shopping, Entertainment & Media, Music, Fitness, News, and Utilities brands.
-- **Custom providers**: Add your own provider with a photo, tile color, and category through `expo-image-picker`.
-- **Plan tags**: Brand names stay plain. Add optional plan or tier tags such as Pro, Plus, Family, or Student in details.
-- **Quick add**: Native bottom sheet on iOS and Android with a simplified form. Full options stay in Edit.
-- **Price history**: Records price changes and shows a price increase alert on the detail screen.
-- **Charts**: Monthly spend by category and a six-month renewal forecast. Swift Charts on iOS and `react-native-svg` on Android and web.
-- **Calendar sync**: One-way renewal events through `expo-calendar`, with alarms, deep links, and missing-event recovery.
-- **Reminders**: Local notifications and calendar alarms for your chosen reminder days.
-- **Settings**: Appearance, currency, reminder days, reminder time, calendar choice, onboarding replay, and app lock. Android uses native segmented buttons, dropdown menus, and a time picker.
-- **App lock**: Face ID, Touch ID, or passcode through `expo-local-authentication`.
-- **Onboarding**: Three-step welcome tour on first launch, replayable from Settings.
-- **Light and dark themes**: System, light, and dark modes across native and web.
-- **Local by default**: No login, no server, and no telemetry.
-
-## 🧱 Tech Stack
-
-- [Expo](https://docs.expo.dev) + [React Native](https://reactnative.dev) + [TypeScript](https://www.typescriptlang.org): Cross-platform app foundation.
-- [Expo Router](https://docs.expo.dev/router/introduction/): Native tabs, stack sheets, and deep links.
-- [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/): SwiftUI and Jetpack Compose components for native screens.
-- [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/) + [Drizzle ORM](https://orm.drizzle.team): Local SQLite schema, queries, and migrations.
-- [expo-calendar](https://docs.expo.dev/versions/latest/sdk/calendar/): One-way renewal sync to the device calendar.
-- [expo-notifications](https://docs.expo.dev/versions/latest/sdk/notifications/): Local renewal reminders.
-- [expo-local-authentication](https://docs.expo.dev/versions/latest/sdk/local-authentication/): Biometric and passcode app lock.
-- [expo-image-picker](https://docs.expo.dev/versions/latest/sdk/imagepicker/): Custom provider photos.
-- [expo-symbols](https://docs.expo.dev/versions/latest/sdk/symbols/), [@expo/material-symbols](https://www.npmjs.com/package/@expo/material-symbols), [@expo/vector-icons](https://icons.expo.fyi): Native and brand icons.
-- [react-native-svg](https://github.com/software-mansion/react-native-svg): Android and web charts.
-- [Zod](https://zod.dev): Form and settings validation.
-- [Jest](https://docs.expo.dev/develop/unit-testing/) + `jest-expo`: Unit tests for billing, money, catalog, subscriptions, and calendar payloads.
 
 ## ⚡ Getting Started
 
