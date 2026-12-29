@@ -9,6 +9,8 @@ import {
   VStack,
 } from '@expo/ui/swift-ui';
 import {
+  Animation,
+  animation,
   background,
   buttonStyle,
   controlSize,
@@ -16,11 +18,15 @@ import {
   foregroundStyle,
   frame,
   multilineTextAlignment,
+  offset,
   padding,
+  rotationEffect,
+  scaleEffect,
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrandIcon } from '@/components/BrandIcon';
+import { IosPrimaryButton } from '@/components/native/IosPrimaryButton';
 import { IosHost, iosSecondary, useIosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
 import { findBrandById } from '@/lib/catalog';
@@ -36,8 +42,14 @@ export function OnboardingScreen() {
   const palette = useIosPalette();
   const { completeOnboarding } = useApp();
   const [step, setStep] = useState(0);
+  const [bob, setBob] = useState(false);
   const current = ONBOARDING_STEPS[step];
   const isLast = step === ONBOARDING_STEPS.length - 1;
+
+  useEffect(() => {
+    const timer = setInterval(() => setBob((value) => !value), 1100);
+    return () => clearInterval(timer);
+  }, []);
 
   return (
     <IosHost>
@@ -77,13 +89,23 @@ export function OnboardingScreen() {
               modifiers={[
                 padding({ all: 22 }),
                 background(palette.accentSoft, shapes.roundedRectangle({ cornerRadius: 24 })),
+                offset({ y: bob ? -6 : 6 }),
+                rotationEffect(step % 2 === 0 ? -3 : 3),
+                animation(Animation.easeInOut({ duration: 1.1 }), bob),
+                animation(Animation.spring({ response: 0.45, dampingFraction: 0.5 }), step),
               ]}
             >
               <Image systemName={STEP_ICONS[step]} size={42} color={palette.accent} />
             </VStack>
 
             {current.brands.length > 0 ? (
-              <HStack spacing={10}>
+              <HStack
+                spacing={10}
+                modifiers={[
+                  offset({ y: step % 2 === 0 ? 0 : 4 }),
+                  animation(Animation.spring({ response: 0.45, dampingFraction: 0.55 }), step),
+                ]}
+              >
                 {current.brands.map((id) => {
                   const brand = findBrandById(id);
                   if (!brand) return null;
@@ -128,6 +150,8 @@ export function OnboardingScreen() {
                 modifiers={[
                   font({ size: 10 }),
                   foregroundStyle(index === step ? palette.accent : palette.hairline),
+                  scaleEffect(index === step ? 1.5 : 1),
+                  animation(Animation.spring({ response: 0.4, dampingFraction: 0.45 }), step),
                 ]}
               >
                 ●
@@ -144,13 +168,13 @@ export function OnboardingScreen() {
               />
             ) : null}
             <Spacer />
-            <Button
+            <IosPrimaryButton
               label={isLast ? 'Get started' : 'Next'}
+              large
               onPress={() => {
                 if (isLast) completeOnboarding();
                 else setStep(step + 1);
               }}
-              modifiers={[buttonStyle('borderedProminent'), controlSize('large')]}
             />
           </HStack>
         </VStack>

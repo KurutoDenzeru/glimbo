@@ -33,6 +33,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BrandIcon } from '@/components/BrandIcon';
+import { IosPrimaryButton } from '@/components/native/IosPrimaryButton';
 import { IosHost, IosSheetHeader, useIosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
 import { CUSTOM_BRAND_COLORS, pickBrandImage } from '@/lib/brand-image';
@@ -172,7 +173,6 @@ export function SubscriptionFormScreen() {
               {['All', ...CATEGORIES].map((item) => (
                 <Button
                   key={item}
-                  label={item}
                   onPress={() => {
                     setCategoryFilter(item);
                     if (custom && item !== 'All') setCategory(item);
@@ -181,7 +181,18 @@ export function SubscriptionFormScreen() {
                     buttonStyle(categoryFilter === item ? 'borderedProminent' : 'bordered'),
                     controlSize('small'),
                   ]}
-                />
+                >
+                  <Text
+                    modifiers={[
+                      font({ size: 13, weight: 'semibold' }),
+                      foregroundStyle(
+                        categoryFilter === item ? palette.onAccent : palette.accent,
+                      ),
+                    ]}
+                  >
+                    {item}
+                  </Text>
+                </Button>
               ))}
             </HStack>
           </ScrollView>
@@ -475,17 +486,12 @@ export function SubscriptionFormScreen() {
           {error ? (
             <Text modifiers={[font({ size: 13 }), foregroundStyle(palette.danger)]}>{error}</Text>
           ) : null}
-          <Button
+          <IosPrimaryButton
+            label={isEdit ? 'Save changes' : 'Add subscription'}
+            systemImage="checkmark"
+            large
             onPress={handleSave}
-            modifiers={[buttonStyle('borderedProminent')]}
-          >
-            <HStack spacing={6}>
-              <Image systemName="checkmark" size={16} color={palette.onAccent} />
-              <Text modifiers={[font({ size: 16, weight: 'semibold' }), foregroundStyle(palette.onAccent)]}>
-                {isEdit ? 'Save changes' : 'Add subscription'}
-              </Text>
-            </HStack>
-          </Button>
+          />
         </Section>
       </Form>
   );

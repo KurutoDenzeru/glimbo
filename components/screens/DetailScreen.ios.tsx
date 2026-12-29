@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Pressable } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
+import { IosPrimaryButton } from '@/components/native/IosPrimaryButton';
 import { IosHost, iosSecondary, useIosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
 import { listPriceHistory } from '@/db/queries';
@@ -47,10 +48,9 @@ export function DetailScreen() {
           <Text modifiers={[font({ size: 14 }), foregroundStyle(iosSecondary)]}>
             It may have been deleted.
           </Text>
-          <Button
+          <IosPrimaryButton
             label="Back to subscriptions"
             onPress={() => router.replace('/subscriptions')}
-            modifiers={[buttonStyle('borderedProminent')]}
           />
         </VStack>
       </IosHost>
@@ -198,11 +198,10 @@ export function DetailScreen() {
               </Text>
             ) : null}
             <HStack spacing={8} modifiers={[padding({ top: 8 })]}>
-              <Button
+              <IosPrimaryButton
                 label="Edit"
                 systemImage="pencil"
                 onPress={() => router.push(`/subscription/${subscription.id}/edit`)}
-                modifiers={[buttonStyle('borderedProminent')]}
               />
             </HStack>
           </VStack>

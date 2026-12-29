@@ -72,9 +72,27 @@ function RootNavigator() {
     );
   }
 
-  if (onboardingVisible) return <OnboardingScreen />;
+  const statusBar = (
+    <StatusBar key={scheme} style={scheme === 'dark' ? 'light' : 'dark'} />
+  );
 
-  if (locked) return <LockScreen />;
+  if (onboardingVisible) {
+    return (
+      <>
+        {statusBar}
+        <OnboardingScreen />
+      </>
+    );
+  }
+
+  if (locked) {
+    return (
+      <>
+        {statusBar}
+        <LockScreen />
+      </>
+    );
+  }
 
   const stack = (
     <Stack
@@ -121,7 +139,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar key={scheme} style={scheme === 'dark' ? 'light' : 'dark'} />
+      {statusBar}
       {Platform.OS === 'web' ? <WebShell>{stack}</WebShell> : stack}
     </>
   );

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
 import { Button } from '@/components/WebUI';
 import { useApp } from '@/lib/app-context';
@@ -19,9 +19,37 @@ export function OnboardingScreen() {
   const colors = useWebColors();
   const { completeOnboarding } = useApp();
   const [step, setStep] = useState(0);
+  const bob = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(1)).current;
   const current = ONBOARDING_STEPS[step];
   const isLast = step === ONBOARDING_STEPS.length - 1;
   const styles = createStyles(colors);
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 1000, useNativeDriver: false }),
+        Animated.timing(bob, { toValue: 0, duration: 1000, useNativeDriver: false }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [bob]);
+
+  useEffect(() => {
+    pop.setValue(0);
+    Animated.spring(pop, {
+      toValue: 1,
+      friction: 5,
+      tension: 120,
+      useNativeDriver: false,
+    }).start();
+  }, [step, pop]);
+
+  const bobY = bob.interpolate({ inputRange: [0, 1], outputRange: [6, -6] });
+  const popScale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] });
+  const popRotate = pop.interpolate({ inputRange: [0, 1], outputRange: ['-2deg', '0deg'] });
+  const popY = pop.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
 
   return (
     <View style={styles.root}>
@@ -38,11 +66,17 @@ export function OnboardingScreen() {
         </View>
 
         <View style={styles.hero}>
-          <View style={[styles.iconWrap, { backgroundColor: colors.accentSoft }]}>
-            <Ionicons name={STEP_ICONS[step]} size={44} color={colors.accent} />
-          </View>
+          <Animated.View
+            style={{
+              transform: [{ translateY: bobY }, { scale: popScale }, { rotate: popRotate }],
+            }}
+          >
+            <View style={[styles.iconWrap, { backgroundColor: colors.accentSoft }]}>
+              <Ionicons name={STEP_ICONS[step]} size={44} color={colors.accent} />
+            </View>
+          </Animated.View>
           {current.brands.length > 0 ? (
-            <View style={styles.brands}>
+            <Animated.View style={[styles.brands, { transform: [{ translateY: popY }] }]}>
               {current.brands.map((id) => {
                 const brand = findBrandById(id);
                 if (!brand) return null;
@@ -56,7 +90,7 @@ export function OnboardingScreen() {
                   />
                 );
               })}
-            </View>
+            </Animated.View>
           ) : null}
           <Text style={[styles.title, { color: colors.ink }]}>{current.title}</Text>
           <Text style={[styles.body, { color: colors.muted }]}>{current.body}</Text>
