@@ -38,7 +38,7 @@ export function ChartsScreen() {
   return (
     <View style={styles.root}>
       <StickyHeader
-        title="Charts"
+        title="Glimbo"
         maxWidth={720}
         onSettings={() => router.push('/settings')}
         onAdd={() => router.push('/subscription/new')}

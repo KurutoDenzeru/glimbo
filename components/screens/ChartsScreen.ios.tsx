@@ -69,7 +69,7 @@ export function ChartsScreen() {
               foregroundStyle(palette.ink),
             ]}
           >
-            Charts
+            Glimbo
           </Text>
           <Spacer />
           <Image

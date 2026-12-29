@@ -68,7 +68,7 @@ export function ChartsScreen() {
             style={{ fontSize: 20, fontWeight: '700', textAlign: 'center' }}
             modifiers={[weight(1)]}
           >
-            Charts
+            Glimbo
           </Text>
           <IconButton onClick={() => router.push('/subscription/new')}>
             <Icon source={AddIcon} size={24} tint={palette.ink} contentDescription="Add subscription" />

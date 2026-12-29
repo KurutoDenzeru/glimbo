@@ -78,7 +78,7 @@ export function SubscriptionsScreen() {
               foregroundStyle(palette.ink),
             ]}
           >
-            Subscriptions
+            Glimbo
           </Text>
           <Spacer />
           <Image

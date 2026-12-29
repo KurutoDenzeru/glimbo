@@ -41,7 +41,7 @@ export function SubscriptionsScreen() {
   return (
     <View style={styles.root}>
       <StickyHeader
-        title="Subscriptions"
+        title="Glimbo"
         onSettings={() => router.push('/settings')}
         onAdd={() => router.push('/subscription/new')}
       />
