@@ -1,56 +1,101 @@
-# Welcome to your Expo app 👋
+# Glimbo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Glimbo is a local-first subscription tracker for iOS, Android, and web, built with Expo.
 
-## Get started
+## What it does
 
-1. Install dependencies
+- Onboarding: a three-step welcome tour on first launch, replayable from Settings.
+- Dashboard: monthly total, next renewal, upcoming renewals, and top categories.
+- Subscriptions: active, all, and cancelled lists with swipe actions on iOS and row actions on Android.
+- Provider picker: filter by category, pick from AI, Cloud, Software, Shopping, Entertainment & Media, Music, Fitness, News, and Utilities brands, or add a custom provider with your own image and color.
+- Plan tags: brand names stay plain. Users add optional plan or tier tags such as Pro, Plus, Family, or Student in details.
+- Quick add: a native bottom sheet on iOS and Android with a simplified form. Full details stay in Edit.
+- Edit: name, amount, currency, billing cycle, renewal date, category, notes, and reminder mode.
+- Detail: renewal status, calendar sync state, price history, and price increase alerts.
+- Charts: monthly spend by category and a six-month renewal forecast.
+- Calendar sync: writes one-way renewal events to the calendar you pick with `expo-calendar`.
+- Reminders: local notifications and calendar alarms for your chosen reminder days.
+- Settings: appearance, currency, reminder days, reminder time, calendar choice, and app lock. Android uses native segmented buttons, dropdown menus, and a time picker.
+- App lock: Face ID, Touch ID, or passcode through `expo-local-authentication`.
 
-   ```bash
-   npm install
-   ```
+All data stays on the device. There is no login, no server, and no telemetry.
 
-2. Start the app
+## Design
 
-   ```bash
-   npx expo start
-   ```
+Native screens use Expo UI: SwiftUI on iOS and Jetpack Compose on Android.
+Web uses React Native Web components with a sidebar or bottom dock.
+The palette is a deep teal accent on a soft neutral background, with light and dark modes.
 
-In the output, you'll find options to open the app in a
+## Tech stack
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Bun for packages and scripts
+- Expo (React Native), TypeScript, Expo Router
+- `@expo/ui` SwiftUI and Jetpack Compose components
+- `expo-sqlite` with Drizzle ORM
+- `expo-calendar`, `expo-notifications`, `expo-local-authentication`
+- `expo-symbols`, `@expo/material-symbols`, `@expo/vector-icons`
+- `react-native-svg` for web and Android charts, Swift Charts for iOS
+- Zod for validation, `expo-haptics` for feedback
+- Jest with `jest-expo` and `@testing-library/react-native`
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Setup
 
 ```bash
-npm run reset-project
+bun install
+bunx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Press `i` for iOS, `a` for Android, or `w` for web.
+Calendar sync and app lock need a real device or a development build.
 
-### Other setup steps
+## Scripts
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+bun run test         # Jest unit tests
+bun run typecheck    # TypeScript check
+bun run db:generate  # Generate migrations after schema changes
+```
 
-## Learn more
+## Project structure
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+app/                Expo Router screens with native tabs
+components/screens/ Platform-specific screens (web, .ios.tsx, .android.tsx)
+components/native/  Expo UI Host wrappers and palettes
+components/         Web shell, web primitives, SVG bar chart
+db/                 Drizzle schema, client, queries
+drizzle/            Generated migrations
+lib/                Billing, money, subscriptions, calendar, notifications, settings
+__tests__/          Jest tests
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Data model
 
-## Join the community
+Three SQLite tables:
 
-Join our community of developers creating universal apps.
+- `subscriptions`: `id`, `name`, `amount_cents`, `currency`, `billing_cycle`, `next_renewal_date`, `category`, `notes`, `status`, `calendar_event_id`, `reminder_mode`, `created_at`
+- `price_history`: `id`, `subscription_id`, `amount_cents`, `effective_date`
+- `settings`: `key`, `value`
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Money is stored as integer cents.
+
+## Calendar sync
+
+Calendar sync is one-way from the app to the device calendar.
+
+- Connect from Settings. Pick a calendar or let the app create "Glimbo".
+- Event title: `[Name] renews: [amount]`.
+- Event date: the next renewal date, as an all-day event.
+- Alarm: the reminder days chosen in Settings.
+- Notes: billing cycle and a `glimbo://subscription/[id]` link.
+- Missing events are recreated on app open. Revoked permission keeps local data safe.
+- Past renewals roll forward to the next cycle on app open.
+
+## Privacy
+
+Glimbo keeps subscriptions, notes, price history, and settings in a local SQLite database.
+Calendar events go only to the device calendar the user chooses. Reminders are local notifications.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
