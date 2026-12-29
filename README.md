@@ -21,16 +21,6 @@ bunx expo start
 
 Press `i` for iOS, `a` for Android, or `w` for web. You can also run `bun run ios`, `bun run android`, or `bun run web`.
 
-### Requirements
-
-| Need | Detail |
-|---|---|
-| Bun | Package manager and script runner for this project. |
-| iOS | Xcode with an iOS Simulator, or a physical iPhone with a development build. |
-| Android | Android SDK and emulator, or a physical Android device. The local AVD is `Glimbo_Android_17`. |
-| Web | Any modern browser. |
-| Native modules | Calendar sync, notifications, app lock, and image picking need a development build or real device. |
-
 Create a native development build when you need native modules:
 
 ```bash
