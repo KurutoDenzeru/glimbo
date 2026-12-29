@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BrandIcon } from '@/components/BrandIcon';
+import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import type { Subscription } from '@/db/schema';
 import {
   buildMonthGrid,
@@ -15,6 +15,7 @@ import { radius, type ThemeColors } from '@/lib/theme';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const CELL_HEIGHT = 54;
 
 interface RenewalCalendarProps {
   subscriptions: Subscription[];
@@ -22,6 +23,7 @@ interface RenewalCalendarProps {
   cursor: MonthCursor;
   onChangeCursor: (cursor: MonthCursor) => void;
   onOpen: (id: number) => void;
+  onMove?: (id: number, dateISO: string) => void;
 }
 
 export function RenewalCalendar({
@@ -30,6 +32,7 @@ export function RenewalCalendar({
   cursor,
   onChangeCursor,
   onOpen,
+  onMove,
 }: RenewalCalendarProps) {
   const colors = useWebColors();
   const styles = createStyles(colors);
@@ -38,7 +41,7 @@ export function RenewalCalendar({
   const renewals = renewalsInMonth(subscriptions, cursor);
   const flip = useRef(new Animated.Value(0)).current;
   const flipping = useRef(false);
-  const rotateY = flip.interpolate({
+  const rotateX = flip.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['-90deg', '0deg', '90deg'],
   });
@@ -110,75 +113,42 @@ export function RenewalCalendar({
           style={[
             styles.grid,
             {
-              transform: [{ perspective: 900 }, { rotateY }],
+              transform: [{ perspective: 900 }, { rotateX }],
+              transformOrigin: 'top',
             },
           ]}
         >
-          {days.map((day) => {
-            const dayRenewals = day.inMonth ? (renewals.get(day.iso) ?? []) : [];
-            const primary = dayRenewals[0];
-            const isPast = day.iso < today;
-
-            return (
-              <View key={day.iso} style={styles.cell}>
-                {primary ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open ${primary.name} renewal on ${day.iso}`}
-                    onPress={() => onOpen(primary.id)}
-                    style={({ pressed }) => [styles.renewalCell, pressed && styles.pressed]}
-                  >
-                    <BrandIcon
-                      name={primary.name}
-                      brandId={primary.brandId}
-                      brandImage={primary.brandImage}
-                      brandColor={primary.brandColor}
-                      category={primary.category}
-                      size={32}
-                    />
-                    {dayRenewals.length > 1 ? (
-                      <View style={styles.countPill}>
-                        <Text style={styles.countText}>{dayRenewals.length}</Text>
-                      </View>
-                    ) : null}
-                    <View
-                      style={[
-                        styles.dayBadge,
-                        day.isToday && styles.dayBadgeToday,
-                        isPast && !day.isToday && styles.dayBadgePast,
-                      ]}
-                    >
-                      {isPast && !day.isToday ? (
-                        <Ionicons name="checkmark" size={8} color={colors.success} />
-                      ) : null}
-                      <Text
-                        style={[
-                          styles.dayBadgeText,
-                          day.isToday && styles.dayBadgeTextToday,
-                          isPast && !day.isToday && styles.dayBadgeTextPast,
-                        ]}
-                      >
-                        {day.day}
-                      </Text>
-                    </View>
-                  </Pressable>
-                ) : day.isToday && day.inMonth ? (
-                  <View style={styles.todayCircle}>
-                    <Text style={styles.todayText}>{day.day}</Text>
-                  </View>
-                ) : (
-                  <Text
-                    style={[
-                      styles.dayText,
-                      !day.inMonth && styles.dayTextOutside,
-                    ]}
-                  >
-                    {day.day}
-                  </Text>
-                )}
-              </View>
-            );
-          })}
+          {days.map((day) => (
+            <View key={day.iso} style={styles.cell}>
+              {day.isToday && day.inMonth ? (
+                <View style={[styles.todayCircle, { backgroundColor: colors.ink }]}>
+                  <Text style={[styles.todayText, { color: colors.onAccent }]}>{day.day}</Text>
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    styles.dayText,
+                    {
+                      color: day.inMonth ? colors.ink : colors.muted,
+                      opacity: day.inMonth ? 1 : 0.4,
+                      fontWeight: day.inMonth ? '500' : '400',
+                    },
+                  ]}
+                >
+                  {day.day}
+                </Text>
+              )}
+            </View>
+          ))}
+          <CalendarIconLayer
+            days={days}
+            renewals={renewals}
+            today={today}
+            rows={Math.round(days.length / 7)}
+            onOpen={onOpen}
+            onMove={onMove}
+            absolute
+          />
         </Animated.View>
       </View>
     </View>
@@ -247,66 +217,22 @@ function createStyles(colors: ThemeColors) {
       fontSize: 11,
       fontWeight: '500',
     },
-    grid: { flexDirection: 'row', flexWrap: 'wrap' },
+    grid: { position: 'relative', flexDirection: 'row', flexWrap: 'wrap' },
     cell: {
       width: '14.2857%',
-      height: 54,
+      height: CELL_HEIGHT,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    renewalCell: {
-      width: 44,
-      height: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    countPill: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      minWidth: 15,
-      height: 15,
-      borderRadius: 8,
-      paddingHorizontal: 3,
-      backgroundColor: colors.ink,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1.5,
-      borderColor: colors.surface,
-    },
-    countText: { color: colors.onAccent, fontSize: 8, fontWeight: '700' },
-    dayBadge: {
-      position: 'absolute',
-      bottom: 0,
-      right: 0,
-      minWidth: 15,
-      height: 15,
-      borderRadius: 8,
-      paddingHorizontal: 4,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 1,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.hairline,
-    },
-    dayBadgeToday: { backgroundColor: colors.ink, borderColor: colors.ink },
-    dayBadgePast: { backgroundColor: colors.successSoft, borderColor: colors.successSoft },
-    dayBadgeText: { color: colors.ink, fontSize: 9, fontWeight: '700' },
-    dayBadgeTextToday: { color: colors.onAccent },
-    dayBadgeTextPast: { color: colors.success },
     todayCircle: {
       width: 36,
       height: 36,
       borderRadius: 18,
-      backgroundColor: colors.ink,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    todayText: { color: colors.onAccent, fontSize: 14, fontWeight: '700' },
-    dayText: { color: colors.ink, fontSize: 14, fontWeight: '500' },
-    dayTextOutside: { color: colors.muted, opacity: 0.4, fontWeight: '400' },
+    todayText: { fontSize: 14, fontWeight: '700' },
+    dayText: { fontSize: 14 },
     pressed: { opacity: 0.65 },
   });
 }

@@ -5,7 +5,7 @@ import { todayISO } from '@/lib/billing';
 
 export function DashboardScreen() {
   const router = useRouter();
-  const { subscriptions, settings } = useApp();
+  const { subscriptions, settings, rescheduleSubscription } = useApp();
 
   return (
     <SubscriptionOverview
@@ -14,6 +14,7 @@ export function DashboardScreen() {
       settings={settings}
       today={todayISO()}
       onOpen={(id) => router.push(`/subscription/${id}`)}
+      onMove={(id, dateISO) => void rescheduleSubscription(id, dateISO)}
       onSettings={() => router.push('/settings')}
       onAdd={() => router.push('/subscription/new')}
       limit={5}

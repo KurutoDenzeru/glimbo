@@ -31,7 +31,7 @@ import { useAnimatedNumber } from '@/lib/use-animated-number';
 export function DashboardScreen() {
   const router = useRouter();
   const palette = useAndroidPalette();
-  const { subscriptions, settings } = useApp();
+  const { subscriptions, settings, rescheduleSubscription } = useApp();
   const today = todayISO();
   const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
   const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
@@ -60,10 +60,10 @@ export function DashboardScreen() {
           </IconButton>
         </Row>
 
-        <LazyColumn
-          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+        <Column
+          horizontalAlignment="center"
           verticalArrangement={{ spacedBy: 18 }}
-          modifiers={[weight(1), fillMaxWidth()]}
+          modifiers={[fillMaxWidth(), padding(20, 8, 20, 10)]}
         >
           <Column
             horizontalAlignment="center"
@@ -88,8 +88,15 @@ export function DashboardScreen() {
             cursor={cursor}
             onChangeCursor={setCursor}
             onOpen={(id) => router.push(`/subscription/${id}`)}
+            onMove={(id, dateISO) => void rescheduleSubscription(id, dateISO)}
           />
+        </Column>
 
+        <LazyColumn
+          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+          verticalArrangement={{ spacedBy: 18 }}
+          modifiers={[weight(1), fillMaxWidth()]}
+        >
           {subscriptions.length === 0 ? (
             <Card colors={{ containerColor: palette.surface }} modifiers={[fillMaxWidth()]}>
               <Column

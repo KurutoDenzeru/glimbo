@@ -18,6 +18,7 @@ interface SubscriptionOverviewProps {
   settings: AppSettings;
   today: string;
   onOpen: (id: number) => void;
+  onMove?: (id: number, dateISO: string) => void;
   onSettings: () => void;
   onAdd: () => void;
   showCancelled?: boolean;
@@ -31,6 +32,7 @@ export function SubscriptionOverview({
   settings,
   today,
   onOpen,
+  onMove,
   onSettings,
   onAdd,
   showCancelled = false,
@@ -50,14 +52,13 @@ export function SubscriptionOverview({
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StickyHeader title={title} onSettings={onSettings} onAdd={onAdd} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.inner}>
-          <View style={styles.hero}>
-            <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(animatedAmount, settings.currency)}
-            </Text>
-            <Text style={styles.caption}>{summary.label}</Text>
-          </View>
+      <View style={styles.fixed}>
+        <View style={styles.hero}>
+          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoney(animatedAmount, settings.currency)}
+          </Text>
+          <Text style={styles.caption}>{summary.label}</Text>
+        </View>
 
         <RenewalCalendar
           subscriptions={subscriptions}
@@ -65,8 +66,12 @@ export function SubscriptionOverview({
           cursor={cursor}
           onChangeCursor={setCursor}
           onOpen={onOpen}
+          onMove={onMove}
         />
+      </View>
 
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.inner}>
           {subscriptions.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>Start with one subscription</Text>
@@ -101,6 +106,15 @@ export function SubscriptionOverview({
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
+    fixed: {
+      width: '100%',
+      maxWidth: 560,
+      alignSelf: 'center',
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 10,
+      gap: 18,
+    },
     scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
     inner: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 22 },
     hero: { alignItems: 'center', gap: 2, paddingTop: 2 },

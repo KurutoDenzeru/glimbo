@@ -10,13 +10,10 @@ import {
   Text,
 } from '@expo/ui/jetpack-compose';
 import {
-  align,
   alpha,
   animated,
   background,
-  border,
   clip,
-  clickable,
   fillMaxWidth,
   graphicsLayer,
   height,
@@ -29,11 +26,10 @@ import {
   width,
   zIndex,
 } from '@expo/ui/jetpack-compose/modifiers';
-import CheckIcon from '@expo/material-symbols/check.xml';
 import ChevronLeftIcon from '@expo/material-symbols/chevron_left.xml';
 import ChevronRightIcon from '@expo/material-symbols/chevron_right.xml';
 import { useEffect, useState } from 'react';
-import { BrandIcon } from '@/components/BrandIcon';
+import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import { useAndroidPalette, type AndroidPalette } from '@/components/native/android';
 import type { Subscription } from '@/db/schema';
 import {
@@ -54,6 +50,7 @@ interface RenewalCalendarProps {
   cursor: MonthCursor;
   onChangeCursor: (cursor: MonthCursor) => void;
   onOpen: (id: number) => void;
+  onMove?: (id: number, dateISO: string) => void;
 }
 
 export function RenewalCalendar({
@@ -62,6 +59,7 @@ export function RenewalCalendar({
   cursor,
   onChangeCursor,
   onOpen,
+  onMove,
 }: RenewalCalendarProps) {
   const palette = useAndroidPalette();
   const title = monthTitle(cursor);
@@ -180,116 +178,44 @@ export function RenewalCalendar({
             ))}
           </Row>
 
-          <Column
+          <Box
             modifiers={[
               fillMaxWidth(),
               graphicsLayer({
-                rotationY: animated(flipAngle, tween({ durationMillis: 220 })),
-                cameraDistance: 12,
+                rotationX: animated(flipAngle, tween({ durationMillis: 220 })),
+                cameraDistance: 16,
+                transformOriginY: 0,
               }),
             ]}
           >
-            {weeks.map((week) => (
-              <Row key={week[0].iso} modifiers={[fillMaxWidth()]}>
-                {week.map((day) => (
-                  <CalendarCell
-                    key={day.iso}
-                    day={day}
-                    renewals={day.inMonth ? (renewals.get(day.iso) ?? []) : []}
-                    today={today}
-                    palette={palette}
-                    onOpen={onOpen}
-                  />
-                ))}
-              </Row>
-            ))}
-          </Column>
+            <Column modifiers={[fillMaxWidth()]}>
+              {weeks.map((week) => (
+                <Row key={week[0].iso} modifiers={[fillMaxWidth()]}>
+                  {week.map((day) => (
+                    <CalendarCell key={day.iso} day={day} palette={palette} />
+                  ))}
+                </Row>
+              ))}
+            </Column>
+
+            <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+              <CalendarIconLayer
+                days={days}
+                renewals={renewals}
+                today={today}
+                rows={weeks.length}
+                onOpen={onOpen}
+                onMove={onMove}
+              />
+            </RNHostView>
+          </Box>
         </Column>
       </Surface>
     </Column>
   );
 }
 
-function CalendarCell({
-  day,
-  renewals,
-  today,
-  palette,
-  onOpen,
-}: {
-  day: CalendarDay;
-  renewals: Subscription[];
-  today: string;
-  palette: AndroidPalette;
-  onOpen: (id: number) => void;
-}) {
-  const primary = renewals[0];
-  const isPast = day.iso < today;
-
-  if (primary) {
-    const badgeBackground = day.isToday
-      ? palette.ink
-      : isPast
-        ? palette.successSoft
-        : palette.surface;
-    const badgeColor = day.isToday
-      ? palette.onAccent
-      : isPast
-        ? palette.success
-        : palette.ink;
-
-    return (
-      <Box
-        contentAlignment="center"
-        modifiers={[weight(1), height(54), clickable(() => onOpen(primary.id))]}
-      >
-        <RNHostView matchContents>
-          <BrandIcon
-            name={primary.name}
-            brandId={primary.brandId}
-            brandImage={primary.brandImage}
-            brandColor={primary.brandColor}
-            category={primary.category}
-            size={32}
-          />
-        </RNHostView>
-        <Row
-          verticalAlignment="center"
-          horizontalArrangement={{ spacedBy: 1 }}
-          modifiers={[
-            align('bottomEnd'),
-            padding(4, 1, 4, 1),
-            clip(Shapes.RoundedCorner(8)),
-            background(badgeBackground),
-            border(1, day.isToday ? palette.ink : isPast ? palette.successSoft : palette.hairline),
-          ]}
-        >
-          {isPast && !day.isToday ? (
-            <Icon source={CheckIcon} size={8} tint={palette.success} contentDescription="" />
-          ) : null}
-          <Text color={badgeColor} style={{ fontSize: 9, fontWeight: '700' }}>
-            {String(day.day)}
-          </Text>
-        </Row>
-        {renewals.length > 1 ? (
-          <Text
-            color={palette.onAccent}
-            style={{ fontSize: 8, fontWeight: '700' }}
-            modifiers={[
-              align('topEnd'),
-              padding(4, 1, 4, 1),
-              clip(Shapes.RoundedCorner(8)),
-              background(palette.ink),
-              border(1, palette.surface),
-            ]}
-          >
-            {String(renewals.length)}
-          </Text>
-        ) : null}
-      </Box>
-    );
-  }
-
+function CalendarCell({ day, palette }: { day: CalendarDay; palette: AndroidPalette }) {
   return (
     <Box contentAlignment="center" modifiers={[weight(1), height(54)]}>
       {day.isToday && day.inMonth ? (

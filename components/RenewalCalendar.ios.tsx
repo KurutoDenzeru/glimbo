@@ -16,7 +16,6 @@ import {
   frame,
   offset,
   opacity,
-  onTapGesture,
   padding,
   rotation3DEffect,
   shadow,
@@ -25,7 +24,7 @@ import {
   zIndex,
 } from '@expo/ui/swift-ui/modifiers';
 import { Fragment, useEffect, useState } from 'react';
-import { BrandIcon } from '@/components/BrandIcon';
+import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import { useIosPalette, type IosPalette } from '@/components/native/ios';
 import type { Subscription } from '@/db/schema';
 import {
@@ -46,6 +45,7 @@ interface RenewalCalendarProps {
   cursor: MonthCursor;
   onChangeCursor: (cursor: MonthCursor) => void;
   onOpen: (id: number) => void;
+  onMove?: (id: number, dateISO: string) => void;
 }
 
 export function RenewalCalendar({
@@ -54,6 +54,7 @@ export function RenewalCalendar({
   cursor,
   onChangeCursor,
   onOpen,
+  onMove,
 }: RenewalCalendarProps) {
   const palette = useIosPalette();
   const title = monthTitle(cursor);
@@ -62,6 +63,7 @@ export function RenewalCalendar({
   const columns = WEEKDAYS.map((_, columnIndex) =>
     days.filter((_, index) => index % 7 === columnIndex),
   );
+  const rows = columns[0]?.length ?? 0;
 
   const [flipAngle, setFlipAngle] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'out' | 'in'>('idle');
@@ -177,135 +179,65 @@ export function RenewalCalendar({
           </HStack>
         </HStack>
 
-        <HStack
-          spacing={0}
+        <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
+          {WEEKDAYS.map((weekday) => (
+            <Text
+              key={weekday}
+              modifiers={[
+                font({ size: 11, weight: 'medium' }),
+                foregroundStyle(palette.muted),
+                frame({ maxWidth: 9999 }),
+                padding({ bottom: 4 }),
+              ]}
+            >
+              {weekday}
+            </Text>
+          ))}
+        </HStack>
+
+        <ZStack
+          alignment="center"
           modifiers={[
             frame({ maxWidth: 9999 }),
             rotation3DEffect({
               angle: flipAngle,
-              axis: { x: 0, y: 1, z: 0 },
+              axis: { x: 1, y: 0, z: 0 },
               perspective: 0.7,
             }),
             animation(Animation.easeInOut({ duration: 0.22 }), flipAngle),
           ]}
         >
-          {columns.map((column, columnIndex) => (
-            <VStack
-              key={WEEKDAYS[columnIndex]}
-              spacing={0}
-              modifiers={[frame({ maxWidth: 9999 })]}
-            >
-              <Text
-                modifiers={[
-                  font({ size: 11, weight: 'medium' }),
-                  foregroundStyle(palette.muted),
-                  frame({ maxWidth: 9999 }),
-                  padding({ bottom: 4 }),
-                ]}
+          <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
+            {columns.map((column, columnIndex) => (
+              <VStack
+                key={WEEKDAYS[columnIndex]}
+                spacing={0}
+                modifiers={[frame({ maxWidth: 9999 })]}
               >
-                {WEEKDAYS[columnIndex]}
-              </Text>
-              {column.map((day) => (
-                <CalendarCell
-                  key={day.iso}
-                  day={day}
-                  renewals={day.inMonth ? (renewals.get(day.iso) ?? []) : []}
-                  today={today}
-                  palette={palette}
-                  onOpen={onOpen}
-                />
-              ))}
-            </VStack>
-          ))}
-        </HStack>
+                {column.map((day) => (
+                  <CalendarCell key={day.iso} day={day} palette={palette} />
+                ))}
+              </VStack>
+            ))}
+          </HStack>
+
+          <RNHostView matchContents={{ vertical: true }}>
+            <CalendarIconLayer
+              days={days}
+              renewals={renewals}
+              today={today}
+              rows={rows}
+              onOpen={onOpen}
+              onMove={onMove}
+            />
+          </RNHostView>
+        </ZStack>
       </VStack>
     </VStack>
   );
 }
 
-function CalendarCell({
-  day,
-  renewals,
-  today,
-  palette,
-  onOpen,
-}: {
-  day: CalendarDay;
-  renewals: Subscription[];
-  today: string;
-  palette: IosPalette;
-  onOpen: (id: number) => void;
-}) {
-  const primary = renewals[0];
-  const isPast = day.iso < today;
-
-  if (primary) {
-    const badgeBackground = day.isToday
-      ? palette.ink
-      : isPast
-        ? palette.successSoft
-        : palette.surface;
-    const badgeColor = day.isToday
-      ? palette.onAccent
-      : isPast
-        ? palette.success
-        : palette.ink;
-
-    return (
-      <VStack
-        spacing={0}
-        modifiers={[
-          frame({ maxWidth: 9999 }),
-          frame({ height: 54 }),
-          onTapGesture(() => onOpen(primary.id)),
-        ]}
-      >
-        <ZStack alignment="center" modifiers={[frame({ width: 44, height: 44 })]}>
-          <RNHostView matchContents>
-            <BrandIcon
-              name={primary.name}
-              brandId={primary.brandId}
-              brandImage={primary.brandImage}
-              brandColor={primary.brandColor}
-              category={primary.category}
-              size={32}
-            />
-          </RNHostView>
-          <HStack
-            spacing={1}
-            modifiers={[
-              padding({ horizontal: 4, vertical: 1 }),
-              background(badgeBackground, shapes.capsule()),
-              shadow({ radius: 2, x: 0, y: 1, color: '#00000024' }),
-              offset({ x: 11, y: 12 }),
-            ]}
-          >
-            {isPast && !day.isToday ? (
-              <Image systemName="checkmark" size={8} color={palette.success} />
-            ) : null}
-            <Text modifiers={[font({ size: 9, weight: 'bold' }), foregroundStyle(badgeColor)]}>
-              {String(day.day)}
-            </Text>
-          </HStack>
-          {renewals.length > 1 ? (
-            <Text
-              modifiers={[
-                font({ size: 8, weight: 'bold' }),
-                foregroundStyle(palette.onAccent),
-                padding({ horizontal: 4, vertical: 1 }),
-                background(palette.ink, shapes.capsule()),
-                shadow({ radius: 2, x: 0, y: 1, color: '#00000024' }),
-                offset({ x: 12, y: -12 }),
-              ]}
-            >
-              {String(renewals.length)}
-            </Text>
-          ) : null}
-        </ZStack>
-      </VStack>
-    );
-  }
-
+function CalendarCell({ day, palette }: { day: CalendarDay; palette: IosPalette }) {
   return (
     <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 }), frame({ height: 54 })]}>
       {day.isToday && day.inMonth ? (
