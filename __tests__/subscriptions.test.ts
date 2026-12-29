@@ -2,6 +2,7 @@ import type { Subscription } from '@/db/schema';
 import {
   categoryTotals,
   forecastMonths,
+  monthlyRanking,
   monthlyTotalCents,
   nextRenewal,
   priceChange,
@@ -38,6 +39,20 @@ describe('monthlyTotalCents', () => {
       sub({ id: 3, name: 'Old', amountCents: 9999, status: 'cancelled' }),
     ];
     expect(monthlyTotalCents(rows)).toBe(2200);
+  });
+});
+
+describe('monthlyRanking', () => {
+  it('ranks active subscriptions by monthly equivalent cost', () => {
+    const rows = [
+      sub({ id: 1, name: 'Monthly', amountCents: 1200, billingCycle: 'monthly' }),
+      sub({ id: 2, name: 'Yearly', amountCents: 24000, billingCycle: 'yearly' }),
+      sub({ id: 3, name: 'Cancelled', amountCents: 9999, status: 'cancelled' }),
+    ];
+    expect(monthlyRanking(rows).map((item) => [item.subscription.name, item.monthlyCents])).toEqual([
+      ['Yearly', 2000],
+      ['Monthly', 1200],
+    ]);
   });
 });
 

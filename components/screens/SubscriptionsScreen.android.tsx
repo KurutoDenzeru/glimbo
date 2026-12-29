@@ -1,48 +1,68 @@
 import {
-  Button,
-  Card,
   Column,
   Icon,
   IconButton,
   LazyColumn,
   RNHostView,
   Row,
+  SegmentedButton,
+  Shape,
+  SingleChoiceSegmentedButtonRow,
+  Surface,
   Text,
 } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth, paddingAll, weight } from '@expo/ui/jetpack-compose/modifiers';
+import {
+  alpha,
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+  paddingAll,
+  weight,
+} from '@expo/ui/jetpack-compose/modifiers';
 import AddIcon from '@expo/material-symbols/add.xml';
+import ChevronRightIcon from '@expo/material-symbols/chevron_right.xml';
 import SettingsIcon from '@expo/material-symbols/settings.xml';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RenewalCalendar } from '@/components/RenewalCalendar';
-import { UpcomingList } from '@/components/UpcomingList';
+import { BrandIcon } from '@/components/BrandIcon';
 import { AndroidHost, useAndroidPalette } from '@/components/native/android';
+import type { Subscription } from '@/db/schema';
 import { useApp } from '@/lib/app-context';
-import { todayISO } from '@/lib/billing';
-import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
+import { formatShortDate, monthlyEquivalentCents, renewalLabel, todayISO } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
+import { activeSubscriptions, monthlyTotalCents } from '@/lib/subscriptions';
+import { useAnimatedNumber } from '@/lib/use-animated-number';
+
+type Filter = 'all' | 'active' | 'cancelled';
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
 
 export function SubscriptionsScreen() {
   const router = useRouter();
   const palette = useAndroidPalette();
   const { subscriptions, settings } = useApp();
+  const [filter, setFilter] = useState<Filter>('all');
   const today = todayISO();
-  const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
-  const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
-  const summary = monthSummary(inCurrency, today, cursor);
+  const active = activeSubscriptions(subscriptions);
   const cancelled = subscriptions.filter((row) => row.status === 'cancelled');
+  const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
+  const total = monthlyTotalCents(inCurrency);
+  const animatedTotal = useAnimatedNumber(total);
+  const visible = subscriptions.filter((row) => {
+    if (filter === 'all') return true;
+    return row.status === filter;
+  });
 
   return (
     <AndroidHost forceTopInset>
-      <LazyColumn
-        contentPadding={{ start: 20, top: 4, end: 20, bottom: 100 }}
-        verticalArrangement={{ spacedBy: 18 }}
-        modifiers={[fillMaxWidth()]}
-      >
+      <Column modifiers={[fillMaxSize()]}>
         <Row
           verticalAlignment="center"
-          horizontalArrangement={{ spacedBy: 8 }}
-          modifiers={[fillMaxWidth()]}
+          modifiers={[fillMaxWidth(), padding(20, 4, 20, 8)]}
         >
           <IconButton onClick={() => router.push('/settings')}>
             <Icon source={SettingsIcon} size={22} tint={palette.ink} contentDescription="Settings" />
@@ -59,67 +79,140 @@ export function SubscriptionsScreen() {
           </IconButton>
         </Row>
 
-        <Column
-          horizontalAlignment="center"
-          verticalArrangement={{ spacedBy: 2 }}
-          modifiers={[fillMaxWidth()]}
+        <LazyColumn
+          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+          verticalArrangement={{ spacedBy: 14 }}
+          modifiers={[weight(1), fillMaxWidth()]}
         >
-          <Text
-            color={palette.ink}
-            style={{ fontSize: 44, fontWeight: 'bold', textAlign: 'center' }}
+          <Column
+            horizontalAlignment="center"
+            verticalArrangement={{ spacedBy: 2 }}
             modifiers={[fillMaxWidth()]}
           >
-            {formatMoney(summary.amountCents, settings.currency)}
-          </Text>
-          <Text color={palette.muted} style={{ fontSize: 14 }}>
-            {summary.label}
-          </Text>
-        </Column>
+            <Text
+              color={palette.ink}
+              style={{ fontSize: 40, fontWeight: 'bold', textAlign: 'center' }}
+              modifiers={[fillMaxWidth()]}
+            >
+              {formatMoney(animatedTotal, settings.currency)}
+            </Text>
+            <Text color={palette.muted} style={{ fontSize: 14 }}>
+              Monthly total
+            </Text>
+            <Text color={palette.muted} style={{ fontSize: 12 }}>
+              {active.length} active · {cancelled.length} cancelled
+            </Text>
+          </Column>
 
-        <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
-          <RenewalCalendar
-            subscriptions={subscriptions}
-            today={today}
-            cursor={cursor}
-            onChangeCursor={setCursor}
-            onOpen={(id) => router.push(`/subscription/${id}`)}
+          <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
+            {FILTERS.map((item) => (
+              <SegmentedButton
+                key={item.value}
+                selected={filter === item.value}
+                onClick={() => setFilter(item.value)}
+                modifiers={[weight(1)]}
+              >
+                <SegmentedButton.Label>
+                  <Text style={{ fontSize: 12 }}>{item.label}</Text>
+                </SegmentedButton.Label>
+              </SegmentedButton>
+            ))}
+          </SingleChoiceSegmentedButtonRow>
+
+          {visible.length === 0 ? (
+            <Surface
+              color={palette.surface}
+              shape={Shape.RoundedCorner({ cornerRadii: { topStart: 24, topEnd: 24, bottomStart: 24, bottomEnd: 24 } })}
+              border={{ width: 1, color: palette.hairline }}
+              modifiers={[fillMaxWidth()]}
+            >
+              <Column
+                horizontalAlignment="center"
+                verticalArrangement={{ spacedBy: 8 }}
+                modifiers={[paddingAll(20), fillMaxWidth()]}
+              >
+                <Text color={palette.ink} style={{ fontSize: 16, fontWeight: '600' }}>
+                  {filter === 'cancelled' ? 'No cancelled subscriptions' : 'No subscriptions yet'}
+                </Text>
+                <Text color={palette.muted} style={{ fontSize: 13, textAlign: 'center' }}>
+                  Add a subscription to track its renewal and calendar reminder.
+                </Text>
+              </Column>
+            </Surface>
+          ) : (
+            visible.map((row) => (
+              <SubscriptionRow
+                key={row.id}
+                row={row}
+                today={today}
+                onOpen={() => router.push(`/subscription/${row.id}`)}
+              />
+            ))
+          )}
+        </LazyColumn>
+      </Column>
+    </AndroidHost>
+  );
+}
+
+function SubscriptionRow({
+  row,
+  today,
+  onOpen,
+}: {
+  row: Subscription;
+  today: string;
+  onOpen: () => void;
+}) {
+  const palette = useAndroidPalette();
+  const active = row.status === 'active';
+  const subtitle = `${row.category}${row.plan ? ` · ${row.plan}` : ''} · ${
+    active ? renewalLabel(row.nextRenewalDate, today) : `Cancelled ${formatShortDate(row.nextRenewalDate)}`
+  }`;
+
+  return (
+    <Surface
+      color={palette.surface}
+      shape={Shape.RoundedCorner({ cornerRadii: { topStart: 20, topEnd: 20, bottomStart: 20, bottomEnd: 20 } })}
+      border={{ width: 1, color: palette.hairline }}
+      onClick={onOpen}
+      modifiers={[fillMaxWidth(), alpha(active ? 1 : 0.62)]}
+    >
+      <Row
+        verticalAlignment="center"
+        horizontalArrangement={{ spacedBy: 12 }}
+        modifiers={[fillMaxWidth(), padding(14, 12, 14, 12)]}
+      >
+        <RNHostView matchContents>
+          <BrandIcon
+            name={row.name}
+            brandId={row.brandId}
+            brandImage={row.brandImage}
+            brandColor={row.brandColor}
+            category={row.category}
+            size={44}
           />
         </RNHostView>
-
-        {subscriptions.length === 0 ? (
-          <Card colors={{ containerColor: palette.surface }} modifiers={[fillMaxWidth()]}>
-            <Column
-              horizontalAlignment="center"
-              verticalArrangement={{ spacedBy: 8 }}
-              modifiers={[paddingAll(20), fillMaxWidth()]}
-            >
-              <Text color={palette.ink} style={{ fontSize: 17, fontWeight: '600' }}>
-                Start with one subscription
-              </Text>
-              <Text color={palette.muted} style={{ fontSize: 13, textAlign: 'center' }}>
-                Track renewals, spending, and reminders in one place.
-              </Text>
-              <Button onClick={() => router.push('/subscription/new')}>
-                <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-                  <Icon source={AddIcon} size={18} tint={palette.onAccent} contentDescription="" />
-                  <Text color={palette.onAccent} style={{ fontSize: 14, fontWeight: '600' }}>
-                    Add subscription
-                  </Text>
-                </Row>
-              </Button>
-            </Column>
-          </Card>
-        ) : (
-          <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
-            <UpcomingList
-              subscriptions={subscriptions}
-              today={today}
-              cancelled={cancelled}
-              onOpen={(id) => router.push(`/subscription/${id}`)}
-            />
-          </RNHostView>
-        )}
-      </LazyColumn>
-    </AndroidHost>
+        <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
+          <Text color={palette.ink} style={{ fontSize: 16, fontWeight: '600' }}>
+            {row.name}
+          </Text>
+          <Text color={palette.muted} style={{ fontSize: 12 }}>
+            {subtitle}
+          </Text>
+        </Column>
+        <Column horizontalAlignment="end" verticalArrangement={{ spacedBy: 2 }}>
+          <Text color={palette.ink} style={{ fontSize: 15, fontWeight: '600' }}>
+            {formatMoney(row.amountCents, row.currency)}
+          </Text>
+          <Text color={palette.muted} style={{ fontSize: 11 }}>
+            {row.billingCycle === 'monthly'
+              ? 'per month'
+              : `${formatMoney(monthlyEquivalentCents(row.amountCents, row.billingCycle), row.currency)} / mo`}
+          </Text>
+        </Column>
+        <Icon source={ChevronRightIcon} size={18} tint={palette.muted} contentDescription="Open" />
+      </Row>
+    </Surface>
   );
 }

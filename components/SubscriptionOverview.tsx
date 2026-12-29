@@ -2,11 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RenewalCalendar } from '@/components/RenewalCalendar';
+import { StickyHeader } from '@/components/StickyHeader';
 import { UpcomingList } from '@/components/UpcomingList';
 import type { Subscription } from '@/db/schema';
 import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
 import type { AppSettings } from '@/lib/settings';
+import { useAnimatedNumber } from '@/lib/use-animated-number';
 import { useWebColors } from '@/lib/web-theme';
 import { radius, spacing, type ThemeColors } from '@/lib/theme';
 
@@ -40,44 +42,22 @@ export function SubscriptionOverview({
   const styles = createStyles(colors);
   const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
   const summary = monthSummary(inCurrency, today, cursor);
+  const animatedAmount = useAnimatedNumber(summary.amountCents);
   const cancelled = showCancelled
     ? subscriptions.filter((row) => row.status === 'cancelled')
     : [];
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={styles.scrollContent}
-    >
-      <View style={styles.inner}>
-        <View style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            hitSlop={10}
-            onPress={onSettings}
-            style={({ pressed }) => [styles.topButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="settings-outline" size={21} color={colors.ink} />
-          </Pressable>
-          <Text style={styles.topTitle}>{title}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add subscription"
-            hitSlop={10}
-            onPress={onAdd}
-            style={({ pressed }) => [styles.topButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="add" size={25} color={colors.ink} />
-          </Pressable>
-        </View>
-
-        <View style={styles.hero}>
-          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
-            {formatMoney(summary.amountCents, settings.currency)}
-          </Text>
-          <Text style={styles.caption}>{summary.label}</Text>
-        </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <StickyHeader title={title} onSettings={onSettings} onAdd={onAdd} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.inner}>
+          <View style={styles.hero}>
+            <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+              {formatMoney(animatedAmount, settings.currency)}
+            </Text>
+            <Text style={styles.caption}>{summary.label}</Text>
+          </View>
 
         <RenewalCalendar
           subscriptions={subscriptions}
@@ -87,34 +67,35 @@ export function SubscriptionOverview({
           onOpen={onOpen}
         />
 
-        {subscriptions.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>Start with one subscription</Text>
-            <Text style={styles.emptyBody}>
-              Track renewals, spending, and reminders in one place.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add subscription"
-              onPress={onAdd}
-              style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}
-            >
-              <Ionicons name="add" size={18} color={colors.onAccent} />
-              <Text style={styles.emptyButtonText}>Add subscription</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <UpcomingList
-            subscriptions={subscriptions}
-            today={today}
-            cancelled={cancelled}
-            onOpen={onOpen}
-            showSort={showSort}
-            limit={limit}
-          />
-        )}
-      </View>
-    </ScrollView>
+          {subscriptions.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>Start with one subscription</Text>
+              <Text style={styles.emptyBody}>
+                Track renewals, spending, and reminders in one place.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add subscription"
+                onPress={onAdd}
+                style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}
+              >
+                <Ionicons name="add" size={18} color={colors.onAccent} />
+                <Text style={styles.emptyButtonText}>Add subscription</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <UpcomingList
+              subscriptions={subscriptions}
+              today={today}
+              cancelled={cancelled}
+              onOpen={onOpen}
+              showSort={showSort}
+              limit={limit}
+            />
+          )}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -122,20 +103,6 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
     inner: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 22 },
-    topBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 40,
-    },
-    topButton: {
-      width: 38,
-      height: 38,
-      borderRadius: radius.full,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    topTitle: { color: colors.ink, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
     hero: { alignItems: 'center', gap: 2, paddingTop: 2 },
     amount: {
       color: colors.ink,

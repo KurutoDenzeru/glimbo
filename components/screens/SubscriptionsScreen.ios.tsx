@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import {
-  Button,
+  Divider,
   HStack,
+  Image,
+  Picker,
   RNHostView,
   ScrollView,
   Spacer,
@@ -9,155 +10,248 @@ import {
   VStack,
 } from '@expo/ui/swift-ui';
 import {
+  Animation,
+  animation,
   background,
-  buttonStyle,
+  contentTransition,
   font,
   foregroundStyle,
   frame,
+  lineLimit,
+  monospacedDigit,
+  onTapGesture,
+  opacity,
   padding,
+  pickerStyle,
   shapes,
+  strokeBorder,
+  tag,
 } from '@expo/ui/swift-ui/modifiers';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { RenewalCalendar } from '@/components/RenewalCalendar';
-import { UpcomingList } from '@/components/UpcomingList';
-import { IosHost, iosSecondary, useIosPalette } from '@/components/native/ios';
+import { BrandIcon } from '@/components/BrandIcon';
+import { IosHost, iosSecondary, useIosPalette, type IosPalette } from '@/components/native/ios';
+import type { Subscription } from '@/db/schema';
 import { useApp } from '@/lib/app-context';
-import { todayISO } from '@/lib/billing';
-import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
+import { formatShortDate, monthlyEquivalentCents, renewalLabel, todayISO } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
+import { activeSubscriptions, monthlyTotalCents } from '@/lib/subscriptions';
+
+type Filter = 'all' | 'active' | 'cancelled';
 
 export function SubscriptionsScreen() {
   const router = useRouter();
   const palette = useIosPalette();
   const { subscriptions, settings } = useApp();
+  const [filter, setFilter] = useState<Filter>('all');
   const today = todayISO();
-  const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
-  const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
-  const summary = monthSummary(inCurrency, today, cursor);
+  const active = activeSubscriptions(subscriptions);
   const cancelled = subscriptions.filter((row) => row.status === 'cancelled');
+  const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
+  const total = monthlyTotalCents(inCurrency);
+  const visible = subscriptions.filter((row) => {
+    if (filter === 'all') return true;
+    return row.status === filter;
+  });
 
   return (
     <IosHost>
-      <ScrollView>
-        <VStack
-          spacing={18}
-          alignment="center"
-          modifiers={[padding({ top: 4, leading: 20, trailing: 20, bottom: 100 })]}
+      <VStack spacing={0} modifiers={[frame({ maxWidth: 9999, maxHeight: 9999 })]}>
+        <HStack
+          spacing={0}
+          modifiers={[
+            frame({ maxWidth: 9999 }),
+            padding({ top: 4, leading: 20, trailing: 20, bottom: 8 }),
+          ]}
         >
-          <HStack spacing={8} modifiers={[frame({ maxWidth: 9999 })]}>
-            <RNHostView matchContents>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Settings"
-                hitSlop={10}
-                onPress={() => router.push('/settings')}
-                style={styles.headerButton}
-              >
-                <Ionicons name="settings-outline" size={21} color={palette.ink} />
-              </Pressable>
-            </RNHostView>
-            <Spacer />
-            <Text
-              modifiers={[
-                font({ size: 20, weight: 'bold', design: 'rounded' }),
-                foregroundStyle(palette.ink),
-              ]}
-            >
-              Subscriptions
-            </Text>
-            <Spacer />
-            <RNHostView matchContents>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add subscription"
-                hitSlop={10}
-                onPress={() => router.push('/subscription/new')}
-                style={styles.headerButton}
-              >
-                <Ionicons name="add" size={25} color={palette.ink} />
-              </Pressable>
-            </RNHostView>
-          </HStack>
+          <Image
+            systemName="gearshape"
+            size={21}
+            color={palette.ink}
+            onPress={() => router.push('/settings')}
+            modifiers={[frame({ width: 38, height: 38 })]}
+          />
+          <Spacer />
+          <Text
+            modifiers={[
+              font({ size: 20, weight: 'bold', design: 'rounded' }),
+              foregroundStyle(palette.ink),
+            ]}
+          >
+            Subscriptions
+          </Text>
+          <Spacer />
+          <Image
+            systemName="plus"
+            size={25}
+            color={palette.ink}
+            onPress={() => router.push('/subscription/new')}
+            modifiers={[frame({ width: 38, height: 38 })]}
+          />
+        </HStack>
 
-          <VStack spacing={2} alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
-            <Text
-              modifiers={[
-                font({ size: 46, weight: 'bold', design: 'rounded' }),
-                foregroundStyle(palette.ink),
-              ]}
-            >
-              {formatMoney(summary.amountCents, settings.currency)}
-            </Text>
-            <Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(iosSecondary)]}>
-              {summary.label}
-            </Text>
-          </VStack>
-
-          <VStack spacing={0} alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
-            <RNHostView matchContents={{ vertical: true }}>
-              <RenewalCalendar
-                subscriptions={subscriptions}
-                today={today}
-                cursor={cursor}
-                onChangeCursor={setCursor}
-                onOpen={(id) => router.push(`/subscription/${id}`)}
-              />
-            </RNHostView>
-          </VStack>
-
-          {subscriptions.length === 0 ? (
-            <VStack
-              spacing={10}
-              alignment="center"
-              modifiers={[
-                frame({ maxWidth: 9999 }),
-                padding({ all: 20 }),
-                background(palette.surface, shapes.roundedRectangle({ cornerRadius: 24 })),
-              ]}
-            >
+        <ScrollView>
+          <VStack
+            spacing={16}
+            alignment="center"
+            modifiers={[padding({ top: 8, leading: 20, trailing: 20, bottom: 100 })]}
+          >
+            <VStack spacing={2} alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
               <Text
                 modifiers={[
-                  font({ size: 17, weight: 'semibold' }),
+                  font({ size: 40, weight: 'bold', design: 'rounded' }),
                   foregroundStyle(palette.ink),
+                  monospacedDigit(),
+                  contentTransition('numericText'),
+                  animation(Animation.spring({ duration: 0.45 }), total),
                 ]}
               >
-                Start with one subscription
+                {formatMoney(total, settings.currency)}
               </Text>
-              <Text modifiers={[font({ size: 14 }), foregroundStyle(iosSecondary)]}>
-                Track renewals, spending, and reminders in one place.
+              <Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(iosSecondary)]}>
+                Monthly total
               </Text>
-              <Button
-                label="Add subscription"
-                systemImage="plus"
-                onPress={() => router.push('/subscription/new')}
-                modifiers={[buttonStyle('borderedProminent')]}
-              />
+              <Text modifiers={[font({ size: 13 }), foregroundStyle(iosSecondary)]}>
+                {active.length} active · {cancelled.length} cancelled
+              </Text>
             </VStack>
-          ) : (
-            <VStack spacing={0} alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
-              <RNHostView matchContents={{ vertical: true }}>
-                <UpcomingList
-                  subscriptions={subscriptions}
-                  today={today}
-                  cancelled={cancelled}
-                  onOpen={(id) => router.push(`/subscription/${id}`)}
-                />
-              </RNHostView>
+
+            <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
+              <Picker
+                label="Filter"
+                selection={filter}
+                onSelectionChange={(value) => setFilter(value as Filter)}
+                modifiers={[pickerStyle('segmented'), frame({ maxWidth: 9999 })]}
+              >
+                <Text modifiers={[tag('all')]}>All</Text>
+                <Text modifiers={[tag('active')]}>Active</Text>
+                <Text modifiers={[tag('cancelled')]}>Cancelled</Text>
+              </Picker>
             </VStack>
-          )}
-        </VStack>
-      </ScrollView>
+
+            {visible.length === 0 ? (
+              <VStack
+                spacing={8}
+                alignment="center"
+                modifiers={[
+                  frame({ maxWidth: 9999 }),
+                  padding({ all: 20 }),
+                  background(palette.surface, shapes.roundedRectangle({ cornerRadius: 24 })),
+                ]}
+              >
+                <Text modifiers={[font({ size: 16, weight: 'semibold' }), foregroundStyle(palette.ink)]}>
+                  {filter === 'cancelled' ? 'No cancelled subscriptions' : 'No subscriptions yet'}
+                </Text>
+                <Text modifiers={[font({ size: 13 }), foregroundStyle(iosSecondary)]}>
+                  Add a subscription to track its renewal and calendar reminder.
+                </Text>
+              </VStack>
+            ) : (
+              <VStack
+                spacing={0}
+                alignment="leading"
+                modifiers={[
+                  frame({ maxWidth: 9999 }),
+                  background(palette.surface, shapes.roundedRectangle({ cornerRadius: 24 })),
+                  strokeBorder({
+                    content: palette.hairline,
+                    shape: 'roundedRectangle',
+                    cornerRadius: 24,
+                  }),
+                ]}
+              >
+                {visible.map((row, index) => (
+                  <SubscriptionRow
+                    key={row.id}
+                    row={row}
+                    today={today}
+                    palette={palette}
+                    showDivider={index > 0}
+                    onOpen={() => router.push(`/subscription/${row.id}`)}
+                  />
+                ))}
+              </VStack>
+            )}
+          </VStack>
+        </ScrollView>
+      </VStack>
     </IosHost>
   );
 }
 
-const styles = StyleSheet.create({
-  headerButton: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+function SubscriptionRow({
+  row,
+  today,
+  palette,
+  showDivider,
+  onOpen,
+}: {
+  row: Subscription;
+  today: string;
+  palette: IosPalette;
+  showDivider: boolean;
+  onOpen: () => void;
+}) {
+  const active = row.status === 'active';
+  const subtitle = `${row.category}${row.plan ? ` · ${row.plan}` : ''} · ${
+    active ? renewalLabel(row.nextRenewalDate, today) : `Cancelled ${formatShortDate(row.nextRenewalDate)}`
+  }`;
+
+  return (
+    <VStack spacing={0} alignment="leading" modifiers={[frame({ maxWidth: 9999 })]}>
+      {showDivider ? <Divider /> : null}
+      <HStack
+        spacing={12}
+        modifiers={[
+          frame({ maxWidth: 9999 }),
+          padding({ horizontal: 14, vertical: 12 }),
+          opacity(active ? 1 : 0.62),
+          onTapGesture(onOpen),
+        ]}
+      >
+        <RNHostView matchContents>
+          <BrandIcon
+            name={row.name}
+            brandId={row.brandId}
+            brandImage={row.brandImage}
+            brandColor={row.brandColor}
+            category={row.category}
+            size={44}
+          />
+        </RNHostView>
+        <VStack spacing={2} alignment="leading">
+          <Text
+            modifiers={[
+              font({ size: 16, weight: 'semibold' }),
+              foregroundStyle(palette.ink),
+              lineLimit(1),
+            ]}
+          >
+            {row.name}
+          </Text>
+          <Text
+            modifiers={[
+              font({ size: 12 }),
+              foregroundStyle(iosSecondary),
+              lineLimit(1),
+            ]}
+          >
+            {subtitle}
+          </Text>
+        </VStack>
+        <Spacer />
+        <VStack spacing={2} alignment="trailing">
+          <Text modifiers={[font({ size: 15, weight: 'semibold' }), foregroundStyle(palette.ink)]}>
+            {formatMoney(row.amountCents, row.currency)}
+          </Text>
+          <Text modifiers={[font({ size: 11 }), foregroundStyle(iosSecondary)]}>
+            {row.billingCycle === 'monthly'
+              ? 'per month'
+              : `${formatMoney(monthlyEquivalentCents(row.amountCents, row.billingCycle), row.currency)} / mo`}
+          </Text>
+        </VStack>
+        <Image systemName="chevron.right" size={14} color={palette.muted} />
+      </HStack>
+    </VStack>
+  );
+}

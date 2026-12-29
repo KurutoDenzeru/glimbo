@@ -5,11 +5,16 @@ import {
   Icon,
   IconButton,
   LazyColumn,
-  RNHostView,
   Row,
   Text,
 } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth, paddingAll, weight } from '@expo/ui/jetpack-compose/modifiers';
+import {
+  fillMaxSize,
+  fillMaxWidth,
+  padding,
+  paddingAll,
+  weight,
+} from '@expo/ui/jetpack-compose/modifiers';
 import AddIcon from '@expo/material-symbols/add.xml';
 import SettingsIcon from '@expo/material-symbols/settings.xml';
 import { useRouter } from 'expo-router';
@@ -21,6 +26,7 @@ import { useApp } from '@/lib/app-context';
 import { todayISO } from '@/lib/billing';
 import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
+import { useAnimatedNumber } from '@/lib/use-animated-number';
 
 export function DashboardScreen() {
   const router = useRouter();
@@ -30,18 +36,14 @@ export function DashboardScreen() {
   const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
   const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
   const summary = monthSummary(inCurrency, today, cursor);
+  const animatedAmount = useAnimatedNumber(summary.amountCents);
 
   return (
     <AndroidHost forceTopInset>
-      <LazyColumn
-        contentPadding={{ start: 20, top: 4, end: 20, bottom: 100 }}
-        verticalArrangement={{ spacedBy: 18 }}
-        modifiers={[fillMaxWidth()]}
-      >
+      <Column modifiers={[fillMaxSize()]}>
         <Row
           verticalAlignment="center"
-          horizontalArrangement={{ spacedBy: 8 }}
-          modifiers={[fillMaxWidth()]}
+          modifiers={[fillMaxWidth(), padding(20, 4, 20, 8)]}
         >
           <IconButton onClick={() => router.push('/settings')}>
             <Icon source={SettingsIcon} size={22} tint={palette.ink} contentDescription="Settings" />
@@ -58,24 +60,28 @@ export function DashboardScreen() {
           </IconButton>
         </Row>
 
-        <Column
-          horizontalAlignment="center"
-          verticalArrangement={{ spacedBy: 2 }}
-          modifiers={[fillMaxWidth()]}
+        <LazyColumn
+          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+          verticalArrangement={{ spacedBy: 18 }}
+          modifiers={[weight(1), fillMaxWidth()]}
         >
-          <Text
-            color={palette.ink}
-            style={{ fontSize: 44, fontWeight: 'bold', textAlign: 'center' }}
+          <Column
+            horizontalAlignment="center"
+            verticalArrangement={{ spacedBy: 2 }}
             modifiers={[fillMaxWidth()]}
           >
-            {formatMoney(summary.amountCents, settings.currency)}
-          </Text>
-          <Text color={palette.muted} style={{ fontSize: 14 }}>
-            {summary.label}
-          </Text>
-        </Column>
+            <Text
+              color={palette.ink}
+              style={{ fontSize: 44, fontWeight: 'bold', textAlign: 'center' }}
+              modifiers={[fillMaxWidth()]}
+            >
+              {formatMoney(animatedAmount, settings.currency)}
+            </Text>
+            <Text color={palette.muted} style={{ fontSize: 14 }}>
+              {summary.label}
+            </Text>
+          </Column>
 
-        <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
           <RenewalCalendar
             subscriptions={subscriptions}
             today={today}
@@ -83,42 +89,40 @@ export function DashboardScreen() {
             onChangeCursor={setCursor}
             onOpen={(id) => router.push(`/subscription/${id}`)}
           />
-        </RNHostView>
 
-        {subscriptions.length === 0 ? (
-          <Card colors={{ containerColor: palette.surface }} modifiers={[fillMaxWidth()]}>
-            <Column
-              horizontalAlignment="center"
-              verticalArrangement={{ spacedBy: 8 }}
-              modifiers={[paddingAll(20), fillMaxWidth()]}
-            >
-              <Text color={palette.ink} style={{ fontSize: 17, fontWeight: '600' }}>
-                Start with one subscription
-              </Text>
-              <Text color={palette.muted} style={{ fontSize: 13, textAlign: 'center' }}>
-                Track renewals, spending, and reminders in one place.
-              </Text>
-              <Button onClick={() => router.push('/subscription/new')}>
-                <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-                  <Icon source={AddIcon} size={18} tint={palette.onAccent} contentDescription="" />
-                  <Text color={palette.onAccent} style={{ fontSize: 14, fontWeight: '600' }}>
-                    Add subscription
-                  </Text>
-                </Row>
-              </Button>
-            </Column>
-          </Card>
-        ) : (
-          <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+          {subscriptions.length === 0 ? (
+            <Card colors={{ containerColor: palette.surface }} modifiers={[fillMaxWidth()]}>
+              <Column
+                horizontalAlignment="center"
+                verticalArrangement={{ spacedBy: 8 }}
+                modifiers={[paddingAll(20), fillMaxWidth()]}
+              >
+                <Text color={palette.ink} style={{ fontSize: 17, fontWeight: '600' }}>
+                  Start with one subscription
+                </Text>
+                <Text color={palette.muted} style={{ fontSize: 13, textAlign: 'center' }}>
+                  Track renewals, spending, and reminders in one place.
+                </Text>
+                <Button onClick={() => router.push('/subscription/new')}>
+                  <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+                    <Icon source={AddIcon} size={18} tint={palette.onAccent} contentDescription="" />
+                    <Text color={palette.onAccent} style={{ fontSize: 14, fontWeight: '600' }}>
+                      Add subscription
+                    </Text>
+                  </Row>
+                </Button>
+              </Column>
+            </Card>
+          ) : (
             <UpcomingList
               subscriptions={subscriptions}
               today={today}
               limit={5}
               onOpen={(id) => router.push(`/subscription/${id}`)}
             />
-          </RNHostView>
-        )}
-      </LazyColumn>
+          )}
+        </LazyColumn>
+      </Column>
     </AndroidHost>
   );
 }

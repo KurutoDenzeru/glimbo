@@ -31,6 +31,27 @@ export function monthlyTotalCents(rows: Subscription[]): number {
   );
 }
 
+export interface SubscriptionRank {
+  subscription: Subscription;
+  monthlyCents: number;
+}
+
+export function monthlyRanking(rows: Subscription[]): SubscriptionRank[] {
+  return activeSubscriptions(rows)
+    .map((subscription) => ({
+      subscription,
+      monthlyCents: monthlyEquivalentCents(
+        subscription.amountCents,
+        subscription.billingCycle as BillingCycle,
+      ),
+    }))
+    .sort(
+      (a, b) =>
+        b.monthlyCents - a.monthlyCents ||
+        a.subscription.name.localeCompare(b.subscription.name),
+    );
+}
+
 export function categoryTotals(rows: Subscription[]): CategoryTotal[] {
   const totals = new Map<string, number>();
   for (const row of activeSubscriptions(rows)) {
