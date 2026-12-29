@@ -5,9 +5,9 @@ import { useApp } from '@/lib/app-context';
 export default function TabsLayout() {
   const { scheme } = useApp();
   const dark = scheme === 'dark';
-  const background = dark ? '#18201B' : '#FFFFFF';
-  const muted = dark ? '#98A69D' : '#68756D';
-  const accent = dark ? '#4CC9A8' : '#0E7C66';
+  const background = dark ? '#17171A' : '#FFFFFF';
+  const muted = dark ? '#9A9AA0' : '#8A8A8E';
+  const accent = dark ? '#F5F5F3' : '#111111';
 
   return (
     <NativeTabs
@@ -19,8 +19,8 @@ export default function TabsLayout() {
         default: { fontSize: 11, color: muted },
         selected: { fontSize: 11, fontWeight: '600', color: accent },
       }}
-      indicatorColor={dark ? '#153A31' : '#D7F0E8'}
-      rippleColor={dark ? '#2C3A31' : '#DDE4DD'}
+      indicatorColor={dark ? '#2A2A2E' : '#ECECEA'}
+      rippleColor={dark ? '#2C2C31' : '#E7E7E4'}
       labelVisibilityMode="labeled"
       minimizeBehavior="onScrollDown"
     >

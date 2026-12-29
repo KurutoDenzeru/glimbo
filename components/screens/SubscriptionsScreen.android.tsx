@@ -7,166 +7,117 @@ import {
   LazyColumn,
   RNHostView,
   Row,
-  SegmentedButton,
-  SingleChoiceSegmentedButtonRow,
   Text,
 } from '@expo/ui/jetpack-compose';
-import {
-  clickable,
-  fillMaxWidth,
-  padding,
-  paddingAll,
-  weight,
-} from '@expo/ui/jetpack-compose/modifiers';
+import { fillMaxWidth, paddingAll, weight } from '@expo/ui/jetpack-compose/modifiers';
 import AddIcon from '@expo/material-symbols/add.xml';
-import CancelIcon from '@expo/material-symbols/cancel.xml';
-import DeleteIcon from '@expo/material-symbols/delete.xml';
-import RefreshIcon from '@expo/material-symbols/refresh.xml';
+import SettingsIcon from '@expo/material-symbols/settings.xml';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
-import { BrandIcon } from '@/components/BrandIcon';
+import { RenewalCalendar } from '@/components/RenewalCalendar';
+import { UpcomingList } from '@/components/UpcomingList';
 import { AndroidHost, useAndroidPalette } from '@/components/native/android';
 import { useApp } from '@/lib/app-context';
-import { formatShortDate, monthlyEquivalentCents, renewalLabel, todayISO } from '@/lib/billing';
-import { tapHaptic } from '@/lib/haptics';
+import { todayISO } from '@/lib/billing';
+import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
-import type { Subscription } from '@/db/schema';
-
-type Filter = 'active' | 'all' | 'cancelled';
-
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'active', label: 'Active' },
-  { value: 'all', label: 'All' },
-  { value: 'cancelled', label: 'Cancelled' },
-];
 
 export function SubscriptionsScreen() {
   const router = useRouter();
   const palette = useAndroidPalette();
-  const { subscriptions, cancelSubscription, reactivateSubscription, removeSubscription } = useApp();
-  const [filter, setFilter] = useState<Filter>('active');
+  const { subscriptions, settings } = useApp();
   const today = todayISO();
-
-  const visible = subscriptions.filter((row) => {
-    if (filter === 'all') return true;
-    return row.status === filter;
-  });
-
-  function confirmDelete(row: Subscription) {
-    Alert.alert('Delete subscription?', 'This removes its price history and calendar event.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          removeSubscription(row.id);
-        },
-      },
-    ]);
-  }
-
-  function cancel(row: Subscription) {
-    cancelSubscription(row.id).then(() => tapHaptic());
-  }
+  const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
+  const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
+  const summary = monthSummary(inCurrency, today, cursor);
+  const cancelled = subscriptions.filter((row) => row.status === 'cancelled');
 
   return (
     <AndroidHost forceTopInset>
       <LazyColumn
-        contentPadding={{ start: 16, top: 16, end: 16, bottom: 96 }}
-        verticalArrangement={{ spacedBy: 12 }}
+        contentPadding={{ start: 20, top: 4, end: 20, bottom: 100 }}
+        verticalArrangement={{ spacedBy: 18 }}
         modifiers={[fillMaxWidth()]}
       >
-        <Button onClick={() => router.push('/subscription/new')} modifiers={[fillMaxWidth()]}>
-          <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
-            <Icon source={AddIcon} size={18} tint={palette.onAccent} contentDescription="Add" />
-            <Text color={palette.onAccent} style={{ fontSize: 14, fontWeight: '600' }}>
-              Add subscription
-            </Text>
-          </Row>
-        </Button>
+        <Row
+          verticalAlignment="center"
+          horizontalArrangement={{ spacedBy: 8 }}
+          modifiers={[fillMaxWidth()]}
+        >
+          <IconButton onClick={() => router.push('/settings')}>
+            <Icon source={SettingsIcon} size={22} tint={palette.ink} contentDescription="Settings" />
+          </IconButton>
+          <Text
+            color={palette.ink}
+            style={{ fontSize: 20, fontWeight: '700', textAlign: 'center' }}
+            modifiers={[weight(1)]}
+          >
+            Subscriptions
+          </Text>
+          <IconButton onClick={() => router.push('/subscription/new')}>
+            <Icon source={AddIcon} size={24} tint={palette.ink} contentDescription="Add subscription" />
+          </IconButton>
+        </Row>
 
-        <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
-          {FILTERS.map((item) => (
-            <SegmentedButton
-              key={item.value}
-              selected={filter === item.value}
-              onClick={() => setFilter(item.value)}
-              modifiers={[weight(1)]}
+        <Column
+          horizontalAlignment="center"
+          verticalArrangement={{ spacedBy: 2 }}
+          modifiers={[fillMaxWidth()]}
+        >
+          <Text
+            color={palette.ink}
+            style={{ fontSize: 44, fontWeight: 'bold', textAlign: 'center' }}
+            modifiers={[fillMaxWidth()]}
+          >
+            {formatMoney(summary.amountCents, settings.currency)}
+          </Text>
+          <Text color={palette.muted} style={{ fontSize: 14 }}>
+            {summary.label}
+          </Text>
+        </Column>
+
+        <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+          <RenewalCalendar
+            subscriptions={subscriptions}
+            today={today}
+            cursor={cursor}
+            onChangeCursor={setCursor}
+            onOpen={(id) => router.push(`/subscription/${id}`)}
+          />
+        </RNHostView>
+
+        {subscriptions.length === 0 ? (
+          <Card colors={{ containerColor: palette.surface }} modifiers={[fillMaxWidth()]}>
+            <Column
+              horizontalAlignment="center"
+              verticalArrangement={{ spacedBy: 8 }}
+              modifiers={[paddingAll(20), fillMaxWidth()]}
             >
-              <SegmentedButton.Label>
-                <Text style={{ fontSize: 12 }}>{item.label}</Text>
-              </SegmentedButton.Label>
-            </SegmentedButton>
-          ))}
-        </SingleChoiceSegmentedButtonRow>
-
-        {visible.length === 0 ? (
-          <Card modifiers={[fillMaxWidth()]}>
-            <Column modifiers={[paddingAll(20)]} verticalArrangement={{ spacedBy: 8 }}>
-              <Text color={palette.ink} style={{ fontSize: 16, fontWeight: '600' }}>
-                {filter === 'cancelled' ? 'No cancelled subscriptions' : 'No subscriptions yet'}
+              <Text color={palette.ink} style={{ fontSize: 17, fontWeight: '600' }}>
+                Start with one subscription
               </Text>
-              <Text color={palette.muted} style={{ fontSize: 13 }}>
-                Add a subscription to track its renewal and calendar reminder.
+              <Text color={palette.muted} style={{ fontSize: 13, textAlign: 'center' }}>
+                Track renewals, spending, and reminders in one place.
               </Text>
+              <Button onClick={() => router.push('/subscription/new')}>
+                <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }}>
+                  <Icon source={AddIcon} size={18} tint={palette.onAccent} contentDescription="" />
+                  <Text color={palette.onAccent} style={{ fontSize: 14, fontWeight: '600' }}>
+                    Add subscription
+                  </Text>
+                </Row>
+              </Button>
             </Column>
           </Card>
         ) : (
-          visible.map((row) => (
-            <Card key={row.id} modifiers={[fillMaxWidth()]}>
-              <Row
-                verticalAlignment="center"
-                horizontalArrangement={{ spacedBy: 8 }}
-                modifiers={[
-                  fillMaxWidth(),
-                  clickable(() => router.push(`/subscription/${row.id}`)),
-                  padding(16, 12, 4, 12),
-                ]}
-              >
-                <RNHostView matchContents>
-                  <BrandIcon
-                    name={row.name}
-                    brandId={row.brandId}
-                    brandImage={row.brandImage}
-                    brandColor={row.brandColor}
-                    category={row.category}
-                    size={40}
-                  />
-                </RNHostView>
-                <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
-                  <Text color={palette.ink} style={{ fontSize: 15, fontWeight: '600' }}>
-                    {row.name}
-                  </Text>
-                  <Text color={palette.muted} style={{ fontSize: 12 }}>
-                    {row.category} · {row.billingCycle}
-                    {row.status === 'active'
-                      ? ` · ${renewalLabel(row.nextRenewalDate, today)}`
-                      : ` · ended ${formatShortDate(row.nextRenewalDate)}`}
-                  </Text>
-                  <Text color={palette.ink} style={{ fontSize: 14, fontWeight: '600' }}>
-                    {formatMoney(row.amountCents, row.currency)}
-                    <Text color={palette.muted} style={{ fontSize: 11 }}>
-                      {' '}
-                      / {row.billingCycle === 'monthly' ? 'mo' : formatMoney(monthlyEquivalentCents(row.amountCents, row.billingCycle), row.currency) + ' / mo'}
-                    </Text>
-                  </Text>
-                </Column>
-                {row.status === 'active' ? (
-                  <IconButton onClick={() => cancel(row)}>
-                    <Icon source={CancelIcon} size={20} tint={palette.muted} contentDescription="Cancel subscription" />
-                  </IconButton>
-                ) : (
-                  <IconButton onClick={() => reactivateSubscription(row.id).then(() => tapHaptic())}>
-                    <Icon source={RefreshIcon} size={20} tint={palette.accent} contentDescription="Reactivate subscription" />
-                  </IconButton>
-                )}
-                <IconButton onClick={() => confirmDelete(row)}>
-                  <Icon source={DeleteIcon} size={20} tint={palette.danger} contentDescription="Delete subscription" />
-                </IconButton>
-              </Row>
-            </Card>
-          ))
+          <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+            <UpcomingList
+              subscriptions={subscriptions}
+              today={today}
+              cancelled={cancelled}
+              onOpen={(id) => router.push(`/subscription/${id}`)}
+            />
+          </RNHostView>
         )}
       </LazyColumn>
     </AndroidHost>

@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OnboardingScreen } from '@/components/screens/OnboardingScreen';
 import { WebShell } from '@/components/WebShell';
 import { AppProvider, useApp } from '@/lib/app-context';
-import { ACCENT, darkColors, lightColors, radius, spacing } from '@/lib/theme';
+import { darkColors, lightColors, radius, spacing } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 400, fade: true });
@@ -39,9 +39,9 @@ function LockScreen() {
         accessibilityRole="button"
         accessibilityLabel="Unlock"
         onPress={unlock}
-        style={[styles.unlockButton, { backgroundColor: ACCENT }]}
+        style={[styles.unlockButton, { backgroundColor: colors.accent }]}
       >
-        <Text style={styles.unlockLabel}>Unlock</Text>
+        <Text style={[styles.unlockLabel, { color: colors.onAccent }]}>Unlock</Text>
       </Pressable>
     </View>
   );
@@ -161,5 +161,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     marginTop: spacing.sm,
   },
-  unlockLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  unlockLabel: { fontSize: 15, fontWeight: '600' },
 });

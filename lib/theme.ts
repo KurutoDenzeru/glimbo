@@ -18,41 +18,41 @@ export interface ThemeColors {
 }
 
 export const lightColors: ThemeColors = {
-  background: '#F4F6F3',
+  background: '#F6F6F4',
   surface: '#FFFFFF',
-  surfaceAlt: '#EEF2ED',
-  ink: '#18211C',
-  muted: '#68756D',
-  hairline: '#DDE4DD',
-  accent: '#0E7C66',
-  accentSoft: '#D7F0E8',
+  surfaceAlt: '#F0F0EE',
+  ink: '#111111',
+  muted: '#8A8A8E',
+  hairline: '#E7E7E4',
+  accent: '#111111',
+  accentSoft: '#ECECEA',
   onAccent: '#FFFFFF',
-  danger: '#C2412D',
-  dangerSoft: '#FBE4DF',
-  success: '#1F7A4D',
-  successSoft: '#DCF2E4',
-  warning: '#9A6700',
-  warningSoft: '#FBF0D2',
-  chart: ['#0E7C66', '#3B82F6', '#D97706', '#8B5CF6', '#DB2777', '#0891B2', '#65A30D', '#64748B'],
+  danger: '#D92D20',
+  dangerSoft: '#FDECEA',
+  success: '#16A34A',
+  successSoft: '#E6F5EC',
+  warning: '#B45309',
+  warningSoft: '#FEF3C7',
+  chart: ['#111111', '#3B82F6', '#F24E1E', '#A259FF', '#0ACF83', '#1ABCFE', '#F59E0B', '#EC4899'],
 };
 
 export const darkColors: ThemeColors = {
-  background: '#0F1512',
-  surface: '#18201B',
-  surfaceAlt: '#212B24',
-  ink: '#F0F5F1',
-  muted: '#98A69D',
-  hairline: '#2C3A31',
-  accent: '#4CC9A8',
-  accentSoft: '#153A31',
-  onAccent: '#06231B',
-  danger: '#F08A76',
-  dangerSoft: '#3B211C',
-  success: '#6ED79C',
-  successSoft: '#173325',
-  warning: '#E8C468',
-  warningSoft: '#352B13',
-  chart: ['#4CC9A8', '#7DB4FF', '#F2B45C', '#B79CFF', '#F58AB6', '#5CC8E0', '#A8D46A', '#A3B1A8'],
+  background: '#0B0B0C',
+  surface: '#17171A',
+  surfaceAlt: '#222226',
+  ink: '#F5F5F3',
+  muted: '#9A9AA0',
+  hairline: '#2C2C31',
+  accent: '#F5F5F3',
+  accentSoft: '#2A2A2E',
+  onAccent: '#111111',
+  danger: '#F87171',
+  dangerSoft: '#3A1D1D',
+  success: '#4ADE80',
+  successSoft: '#173322',
+  warning: '#FBBF24',
+  warningSoft: '#3A2E12',
+  chart: ['#F5F5F3', '#60A5FA', '#FB923C', '#C084FC', '#4ADE80', '#38BDF8', '#FBBF24', '#F472B6'],
 };
 
 export const spacing = {
@@ -71,4 +71,4 @@ export const radius = {
   full: 999,
 } as const;
 
-export const ACCENT = '#0E7C66';
+export const ACCENT = '#111111';
