@@ -1,13 +1,21 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { AppLogo } from '@/components/AppLogo';
 import { BodyText, Button, Card, Chip, IconButton, Page, SectionTitle } from '@/components/WebUI';
 import { useApp } from '@/lib/app-context';
+import { backupFilename } from '@/lib/backup';
+import { confirmAction } from '@/lib/confirm';
+import { pickBackup, shareBackup } from '@/lib/data-transfer';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
 import { reminderTimeLabel } from '@/lib/settings';
 import { APPEARANCE_VALUES, type Appearance } from '@/lib/validation';
 import { useWebColors } from '@/lib/web-theme';
 import { spacing, type ThemeColors } from '@/lib/theme';
+
+const REPO_URL = 'https://github.com/KurutoDenzeru/glimbo';
+const INSTAGRAM_URL = 'https://www.instagram.com/krtclcdy/';
+const LINKEDIN_URL = 'https://www.linkedin.com/in/kurtcalacday/';
 
 const APPEARANCE_LABELS: Record<Appearance, string> = {
   system: 'System',
@@ -31,12 +39,57 @@ export function SettingsScreen() {
     disconnectCalendar,
     refreshCalendars,
     openOnboarding,
+    createBackupJson,
+    importBackup,
+    deleteAllData,
   } = useApp();
+  const [dataMessage, setDataMessage] = useState<string | null>(null);
   const styles = createStyles(colors);
 
   useEffect(() => {
     if (settings.calendarId) refreshCalendars();
   }, [settings.calendarId, refreshCalendars]);
+
+  async function handleExport() {
+    try {
+      await shareBackup(createBackupJson(), backupFilename());
+      setDataMessage('Backup exported.');
+    } catch (cause) {
+      setDataMessage(cause instanceof Error ? cause.message : 'Could not export data.');
+    }
+  }
+
+  async function handleImport() {
+    try {
+      const text = await pickBackup();
+      if (!text) return;
+      confirmAction(
+        'Import backup?',
+        'This replaces all subscriptions, price history, and settings on this device.',
+        () => {
+          void (async () => {
+            const result = await importBackup(text);
+            setDataMessage(result.ok ? 'Backup imported.' : (result.error ?? 'Could not import backup.'));
+          })();
+        },
+      );
+    } catch (cause) {
+      setDataMessage(cause instanceof Error ? cause.message : 'Could not open the backup file.');
+    }
+  }
+
+  function handleDeleteAll() {
+    confirmAction(
+      'Delete all data?',
+      'This removes every subscription, price history, and setting from this device.',
+      () => {
+        void (async () => {
+          await deleteAllData();
+          setDataMessage('All data deleted.');
+        })();
+      },
+    );
+  }
 
   return (
     <Page
@@ -167,7 +220,71 @@ export function SettingsScreen() {
       </Card>
 
       <Card>
+        <SectionTitle icon="server-outline">Data</SectionTitle>
+        <BodyText muted size={13}>
+          Backups include subscriptions, price history, and settings.
+        </BodyText>
+        <View style={styles.chips}>
+          <Button
+            label="Export data"
+            icon="share-outline"
+            variant="secondary"
+            onPress={handleExport}
+          />
+          <Button
+            label="Import data"
+            icon="download-outline"
+            variant="secondary"
+            onPress={handleImport}
+          />
+          <Button
+            label="Delete all data"
+            icon="trash-outline"
+            variant="danger"
+            onPress={handleDeleteAll}
+          />
+        </View>
+        {dataMessage ? (
+          <BodyText muted size={13}>
+            {dataMessage}
+          </BodyText>
+        ) : null}
+      </Card>
+
+      <Card>
         <SectionTitle icon="information-circle-outline">About</SectionTitle>
+        <View style={styles.brandRow}>
+          <AppLogo size={64} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={styles.brandName}>Glimbo</Text>
+            <BodyText muted size={13}>
+              Local-first subscription tracker for iOS, Android, and web.
+            </BodyText>
+            <BodyText muted size={12}>
+              Open source under Apache 2.0. No account, no server, no telemetry.
+            </BodyText>
+          </View>
+        </View>
+        <View style={styles.chips}>
+          <Button
+            label="GitHub"
+            icon="logo-github"
+            variant="secondary"
+            onPress={() => Linking.openURL(REPO_URL)}
+          />
+          <Button
+            label="Instagram"
+            icon="logo-instagram"
+            variant="secondary"
+            onPress={() => Linking.openURL(INSTAGRAM_URL)}
+          />
+          <Button
+            label="LinkedIn"
+            icon="logo-linkedin"
+            variant="secondary"
+            onPress={() => Linking.openURL(LINKEDIN_URL)}
+          />
+        </View>
         <View style={styles.chips}>
           <Button
             label="Show onboarding"
@@ -176,9 +293,6 @@ export function SettingsScreen() {
             onPress={openOnboarding}
           />
         </View>
-        <BodyText muted size={13}>
-          Glimbo keeps all data on this device. No account, no server, no telemetry.
-        </BodyText>
       </Card>
     </Page>
   );
@@ -188,5 +302,7 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    brandName: { color: colors.ink, fontSize: 20, fontWeight: '700' },
   });
 }

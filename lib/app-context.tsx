@@ -11,14 +11,18 @@ import { Appearance, AppState, Platform, useColorScheme } from 'react-native';
 import { runMigrations } from '@/db/client';
 import {
   addPriceHistory,
+  clearAllData,
   createSubscription,
   deleteSubscription,
   getSettings,
   getSubscription,
+  listAllPriceHistory,
   listSubscriptions,
+  replaceAllData,
   setSetting,
   updateSubscription,
 } from '@/db/queries';
+import { createBackup, parseBackup, serializeBackup } from './backup';
 import type { Subscription } from '@/db/schema';
 import { authenticateAppLock } from './app-lock';
 import {
@@ -59,9 +63,13 @@ interface AppContextValue {
   openOnboarding: () => void;
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   saveSubscription: (input: SubscriptionInput, existing?: Subscription) => Promise<SaveResult>;
+  rescheduleSubscription: (id: number, nextRenewalDate: string) => Promise<void>;
   cancelSubscription: (id: number) => Promise<void>;
   reactivateSubscription: (id: number) => Promise<void>;
   removeSubscription: (id: number) => Promise<void>;
+  createBackupJson: () => string;
+  importBackup: (text: string) => Promise<{ ok: boolean; error: string | null }>;
+  deleteAllData: () => Promise<void>;
   connectCalendar: (preferredId?: string) => Promise<void>;
   disconnectCalendar: () => Promise<void>;
   refreshCalendars: () => Promise<void>;
@@ -285,6 +293,80 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [reloadSubscriptions, settings, syncOne],
   );
 
+  const rescheduleSubscription = useCallback(
+    async (id: number, nextRenewalDate: string) => {
+      const row = getSubscription(id);
+      if (!row) return;
+      const today = todayISO();
+      const normalized =
+        nextRenewalDate < today
+          ? rollForwardRenewal(nextRenewalDate, row.billingCycle as BillingCycle, today).date
+          : nextRenewalDate;
+      if (row.nextRenewalDate === normalized) return;
+      updateSubscription(id, { nextRenewalDate: normalized });
+      reloadSubscriptions();
+      const updated = getSubscription(id);
+      if (updated) await syncOne(updated, settings);
+    },
+    [reloadSubscriptions, settings, syncOne],
+  );
+
+  const createBackupJson = useCallback(() => {
+    return serializeBackup(createBackup(listSubscriptions(), listAllPriceHistory(), getSettings()));
+  }, []);
+
+  const importBackup = useCallback(
+    async (text: string): Promise<{ ok: boolean; error: string | null }> => {
+      const parsed = parseBackup(text);
+      if (!parsed.ok) return { ok: false, error: parsed.error };
+
+      for (const row of listSubscriptions()) {
+        if (row.calendarEventId) await deleteCalendarEvent(row.calendarEventId);
+        await cancelSubscriptionNotification(row.id);
+      }
+
+      replaceAllData({
+        subscriptions: parsed.data.subscriptions.map((row) => ({
+          ...row,
+          calendarEventId: null,
+        })),
+        priceHistory: parsed.data.priceHistory,
+        settings: parsed.data.settings,
+      });
+      rollForwardPastRenewals();
+
+      const loaded = parseSettings(getSettings());
+      const rows = listSubscriptions();
+      setSettings(loaded);
+      setSubscriptions(rows);
+      setOnboardingVisible(!loaded.onboardingComplete);
+      setLocked(false);
+      await syncAllNotifications(rows, loaded.reminderDays, loaded.reminderHour, loaded.reminderMinute);
+      if (loaded.calendarId) {
+        await syncCalendarsWith(loaded, rows);
+      } else {
+        setCalendarStatus('not_connected');
+        setCalendarMessage(null);
+      }
+      return { ok: true, error: null };
+    },
+    [syncCalendarsWith],
+  );
+
+  const deleteAllData = useCallback(async () => {
+    for (const row of listSubscriptions()) {
+      if (row.calendarEventId) await deleteCalendarEvent(row.calendarEventId);
+      await cancelSubscriptionNotification(row.id);
+    }
+    clearAllData();
+    setSettings(DEFAULT_SETTINGS);
+    setSubscriptions([]);
+    setCalendarStatus('not_connected');
+    setCalendarMessage(null);
+    setLocked(false);
+    setOnboardingVisible(true);
+  }, []);
+
   const cancelSubscription = useCallback(
     async (id: number) => {
       const row = getSubscription(id);
@@ -396,9 +478,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openOnboarding,
       updateSettings,
       saveSubscription,
+      rescheduleSubscription,
       cancelSubscription,
       reactivateSubscription,
       removeSubscription,
+      createBackupJson,
+      importBackup,
+      deleteAllData,
       connectCalendar,
       disconnectCalendar,
       refreshCalendars,
@@ -420,9 +506,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openOnboarding,
       updateSettings,
       saveSubscription,
+      rescheduleSubscription,
       cancelSubscription,
       reactivateSubscription,
       removeSubscription,
+      createBackupJson,
+      importBackup,
+      deleteAllData,
       connectCalendar,
       disconnectCalendar,
       refreshCalendars,

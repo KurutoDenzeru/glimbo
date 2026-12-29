@@ -60,3 +60,36 @@ export function setSetting(key: string, value: string): void {
     .onConflictDoUpdate({ target: settings.key, set: { value } })
     .run();
 }
+
+export function listAllPriceHistory(): PriceHistoryEntry[] {
+  return getDb().select().from(priceHistory).orderBy(priceHistory.id).all();
+}
+
+export function replaceAllData(data: {
+  subscriptions: Subscription[];
+  priceHistory: PriceHistoryEntry[];
+  settings: Record<string, string>;
+}): void {
+  getDb().transaction((tx) => {
+    tx.delete(priceHistory).run();
+    tx.delete(subscriptions).run();
+    tx.delete(settings).run();
+    for (const row of data.subscriptions) {
+      tx.insert(subscriptions).values(row).run();
+    }
+    for (const row of data.priceHistory) {
+      tx.insert(priceHistory).values(row).run();
+    }
+    for (const [key, value] of Object.entries(data.settings)) {
+      tx.insert(settings).values({ key, value }).run();
+    }
+  });
+}
+
+export function clearAllData(): void {
+  getDb().transaction((tx) => {
+    tx.delete(priceHistory).run();
+    tx.delete(subscriptions).run();
+    tx.delete(settings).run();
+  });
+}

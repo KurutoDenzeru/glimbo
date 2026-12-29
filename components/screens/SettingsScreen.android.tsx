@@ -7,6 +7,7 @@ import {
   Icon,
   LazyColumn,
   OutlinedButton,
+  RNHostView,
   Row,
   SegmentedButton,
   SingleChoiceSegmentedButtonRow,
@@ -18,7 +19,7 @@ import { fillMaxSize, fillMaxWidth, paddingAll, weight } from '@expo/ui/jetpack-
 import ArrowDropDownIcon from '@expo/material-symbols/arrow_drop_down.xml';
 import CalendarMonthIcon from '@expo/material-symbols/calendar_month.xml';
 import CheckIcon from '@expo/material-symbols/check.xml';
-import HelpIcon from '@expo/material-symbols/help.xml';
+import FolderIcon from '@expo/material-symbols/folder.xml';
 import InfoIcon from '@expo/material-symbols/info.xml';
 import NotificationsIcon from '@expo/material-symbols/notifications.xml';
 import PaletteIcon from '@expo/material-symbols/palette.xml';
@@ -26,11 +27,20 @@ import PaymentsIcon from '@expo/material-symbols/payments.xml';
 import ScheduleIcon from '@expo/material-symbols/schedule.xml';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Linking } from 'react-native';
+import { AppLogo } from '@/components/AppLogo';
 import { AndroidHost, AndroidSectionHeader, useAndroidPalette } from '@/components/native/android';
 import { useApp } from '@/lib/app-context';
+import { backupFilename } from '@/lib/backup';
+import { confirmAction } from '@/lib/confirm';
+import { pickBackup, shareBackup } from '@/lib/data-transfer';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
 import { reminderTimeLabel } from '@/lib/settings';
 import { APPEARANCE_VALUES, type Appearance } from '@/lib/validation';
+
+const REPO_URL = 'https://github.com/KurutoDenzeru/glimbo';
+const INSTAGRAM_URL = 'https://www.instagram.com/krtclcdy/';
+const LINKEDIN_URL = 'https://www.linkedin.com/in/kurtcalacday/';
 
 const APPEARANCE_LABELS: Record<Appearance, string> = {
   system: 'System',
@@ -53,7 +63,11 @@ export function SettingsScreen() {
     disconnectCalendar,
     refreshCalendars,
     openOnboarding,
+    createBackupJson,
+    importBackup,
+    deleteAllData,
   } = useApp();
+  const [dataMessage, setDataMessage] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [reminderDaysOpen, setReminderDaysOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -62,6 +76,44 @@ export function SettingsScreen() {
   useEffect(() => {
     if (settings.calendarId) refreshCalendars();
   }, [settings.calendarId, refreshCalendars]);
+
+  async function handleExport() {
+    try {
+      await shareBackup(createBackupJson(), backupFilename());
+      setDataMessage('Backup exported.');
+    } catch (cause) {
+      setDataMessage(cause instanceof Error ? cause.message : 'Could not export data.');
+    }
+  }
+
+  async function handleImport() {
+    try {
+      const text = await pickBackup();
+      if (!text) return;
+      confirmAction(
+        'Import backup?',
+        'This replaces all subscriptions, price history, and settings on this device.',
+        () => {
+          void (async () => {
+            const result = await importBackup(text);
+            setDataMessage(result.ok ? 'Backup imported.' : (result.error ?? 'Could not import backup.'));
+          })();
+        },
+      );
+    } catch (cause) {
+      setDataMessage(cause instanceof Error ? cause.message : 'Could not open the backup file.');
+    }
+  }
+
+  function handleDeleteAll() {
+    confirmAction(
+      'Delete all data?',
+      'This removes every subscription, price history, and setting from this device.',
+      () => {
+        void deleteAllData();
+      },
+    );
+  }
 
   const calendarStatusText = settings.calendarId
     ? calendarStatus === 'connected'
@@ -307,21 +359,74 @@ export function SettingsScreen() {
 
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
-              <AndroidSectionHeader icon={HelpIcon} title="Onboarding" color={palette.ink} />
-              <OutlinedButton onClick={openOnboarding}>
-                <Text color={palette.accent} style={{ fontSize: 14, fontWeight: '600' }}>
-                  Show onboarding
+              <AndroidSectionHeader icon={FolderIcon} title="Data" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Backups include subscriptions, price history, and settings.
+              </Text>
+              <Row horizontalArrangement={{ spacedBy: 8 }} verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+                <Button onClick={() => void handleExport()} modifiers={[weight(1)]}>
+                  <Text color={palette.onAccent} style={{ fontSize: 13, fontWeight: '600' }}>
+                    Export data
+                  </Text>
+                </Button>
+                <OutlinedButton onClick={() => void handleImport()} modifiers={[weight(1)]}>
+                  <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                    Import data
+                  </Text>
+                </OutlinedButton>
+              </Row>
+              <OutlinedButton onClick={handleDeleteAll} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.danger} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Delete all data
                 </Text>
               </OutlinedButton>
+              {dataMessage ? (
+                <Text color={palette.muted} style={{ fontSize: 12 }}>
+                  {dataMessage}
+                </Text>
+              ) : null}
             </Column>
           </Card>
 
           <Card modifiers={[fillMaxWidth()]}>
-            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 6 }}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 10 }}>
               <AndroidSectionHeader icon={InfoIcon} title="About" color={palette.ink} />
-              <Text color={palette.muted} style={{ fontSize: 13 }}>
-                Glimbo keeps all data on this device. No account, no server, no telemetry.
-              </Text>
+              <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth()]}>
+                <RNHostView matchContents>
+                  <AppLogo size={56} />
+                </RNHostView>
+                <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
+                  <Text color={palette.ink} style={{ fontSize: 17, fontWeight: 'bold' }}>
+                    Glimbo
+                  </Text>
+                  <Text color={palette.muted} style={{ fontSize: 13 }}>
+                    Local-first subscription tracker for iOS, Android, and web.
+                  </Text>
+                  <Text color={palette.muted} style={{ fontSize: 12 }}>
+                    Open source under Apache 2.0. No account, no server, no telemetry.
+                  </Text>
+                </Column>
+              </Row>
+              <OutlinedButton onClick={() => void Linking.openURL(REPO_URL)} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  GitHub
+                </Text>
+              </OutlinedButton>
+              <OutlinedButton onClick={() => void Linking.openURL(INSTAGRAM_URL)} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Instagram
+                </Text>
+              </OutlinedButton>
+              <OutlinedButton onClick={() => void Linking.openURL(LINKEDIN_URL)} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  LinkedIn
+                </Text>
+              </OutlinedButton>
+              <OutlinedButton onClick={openOnboarding} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Show onboarding
+                </Text>
+              </OutlinedButton>
             </Column>
           </Card>
         </LazyColumn>
