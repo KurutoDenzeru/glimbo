@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
 import type { Subscription } from '@/db/schema';
 import {
@@ -35,6 +36,32 @@ export function RenewalCalendar({
   const title = monthTitle(cursor);
   const days = buildMonthGrid(cursor, today);
   const renewals = renewalsInMonth(subscriptions, cursor);
+  const flip = useRef(new Animated.Value(0)).current;
+  const flipping = useRef(false);
+  const rotateY = flip.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-90deg', '0deg', '90deg'],
+  });
+
+  function changeMonth(delta: number) {
+    if (flipping.current) return;
+    flipping.current = true;
+    Animated.timing(flip, {
+      toValue: delta > 0 ? 1 : -1,
+      duration: 220,
+      useNativeDriver: false,
+    }).start(() => {
+      onChangeCursor(shiftMonth(cursor, delta));
+      flip.setValue(delta > 0 ? -1 : 1);
+      Animated.timing(flip, {
+        toValue: 0,
+        duration: 220,
+        useNativeDriver: false,
+      }).start(() => {
+        flipping.current = false;
+      });
+    });
+  }
 
   return (
     <View style={styles.wrapper}>
@@ -54,7 +81,7 @@ export function RenewalCalendar({
               accessibilityRole="button"
               accessibilityLabel="Previous month"
               hitSlop={10}
-              onPress={() => onChangeCursor(shiftMonth(cursor, -1))}
+              onPress={() => changeMonth(-1)}
               style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
             >
               <Ionicons name="chevron-back" size={18} color={colors.muted} />
@@ -63,7 +90,7 @@ export function RenewalCalendar({
               accessibilityRole="button"
               accessibilityLabel="Next month"
               hitSlop={10}
-              onPress={() => onChangeCursor(shiftMonth(cursor, 1))}
+              onPress={() => changeMonth(1)}
               style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}
             >
               <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -79,7 +106,14 @@ export function RenewalCalendar({
           ))}
         </View>
 
-        <View style={styles.grid}>
+        <Animated.View
+          style={[
+            styles.grid,
+            {
+              transform: [{ perspective: 900 }, { rotateY }],
+            },
+          ]}
+        >
           {days.map((day) => {
             const dayRenewals = day.inMonth ? (renewals.get(day.iso) ?? []) : [];
             const primary = dayRenewals[0];
@@ -145,7 +179,7 @@ export function RenewalCalendar({
               </View>
             );
           })}
-        </View>
+        </Animated.View>
       </View>
     </View>
   );
