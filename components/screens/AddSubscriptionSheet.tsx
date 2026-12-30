@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { useApp } from '@/lib/app-context';
 import { CUSTOM_BRAND_COLORS } from '@/lib/brand-image';
 import { toISODate } from '@/lib/billing';
@@ -14,6 +15,13 @@ export function AddSubscriptionSheet() {
   const router = useRouter();
   const { date } = useLocalSearchParams<{ date?: string }>();
   const { settings, saveSubscription } = useApp();
+  const closing = useRef(false);
+
+  function closeSheet() {
+    if (closing.current) return;
+    closing.current = true;
+    router.back();
+  }
 
   return (
     <SubscriptionEditorSheet
@@ -32,9 +40,12 @@ export function AddSubscriptionSheet() {
         notes: '',
         reminderMode: settings.defaultReminderMode,
       }}
-      onClose={() => router.back()}
+      onClose={closeSheet}
       onSave={(input) => saveSubscription(input)}
-      onSaved={(id) => router.replace(`/subscription/${id}`)}
+      onSaved={(id) => {
+        closing.current = true;
+        router.replace(`/subscription/${id}`);
+      }}
     />
   );
 }
