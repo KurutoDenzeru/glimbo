@@ -50,7 +50,6 @@ export interface SubscriptionEditorInitial {
   brandId: string | null;
   brandImage: string | null;
   brandColor: string;
-  notes: string;
   reminderMode: SubscriptionInput['reminderMode'];
 }
 
@@ -87,7 +86,6 @@ export function SubscriptionEditorSheet({
   const [brandId, setBrandId] = useState<string | null>(initial.brandId);
   const [brandImage, setBrandImage] = useState<string | null>(initial.brandImage);
   const [brandColor, setBrandColor] = useState(initial.brandColor || CUSTOM_BRAND_COLORS[0]);
-  const [notes, setNotes] = useState(initial.notes);
   const [reminderMode, setReminderMode] = useState<SubscriptionInput['reminderMode']>(
     initial.reminderMode,
   );
@@ -141,7 +139,7 @@ export function SubscriptionEditorSheet({
       brandId: resolvedBrandId,
       brandImage: custom ? brandImage : null,
       brandColor: custom ? brandColor : null,
-      notes: notes.trim(),
+      notes: null,
       reminderMode,
     };
     setSaving(true);
@@ -372,13 +370,6 @@ export function SubscriptionEditorSheet({
                       onChange={(value) => setReminderMode(value as SubscriptionInput['reminderMode'])}
                     />
                   </PickerRow>
-                  <TextRow
-                    label="Notes"
-                    value={notes}
-                    onChangeText={setNotes}
-                    placeholder="Optional notes"
-                    multiline
-                  />
                 </EditorSection>
 
                 {extraContent}
