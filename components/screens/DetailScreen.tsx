@@ -4,11 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SubscriptionEditorSheet } from '@/components/screens/SubscriptionEditorSheet';
 import { useApp } from '@/lib/app-context';
 import { CUSTOM_BRAND_COLORS } from '@/lib/brand-image';
-import { formatLongDate, type BillingCycle } from '@/lib/billing';
+import type { BillingCycle } from '@/lib/billing';
 import { confirmAction } from '@/lib/confirm';
-import { listPriceHistory } from '@/db/queries';
 import { saveHaptic, tapHaptic } from '@/lib/haptics';
-import { centsToInput, formatMoney } from '@/lib/money';
+import { centsToInput } from '@/lib/money';
 import type { AppSettings } from '@/lib/settings';
 import type { SubscriptionInput } from '@/lib/validation';
 import { fontSizeScale } from '@/lib/validation';
@@ -56,7 +55,6 @@ export function DetailScreen() {
 
   const sub = subscription;
   const active = sub.status === 'active';
-  const history = listPriceHistory(sub.id);
 
   function handleCancel() {
     confirmAction(
@@ -108,19 +106,6 @@ export function DetailScreen() {
       onSaved={() => closeSheet()}
       extraContent={
         <>
-          <ExtraSection title="Other settings">
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>Calendar</Text>
-              <Text style={styles.rowValue}>
-                {sub.calendarEventId
-                  ? 'Event synced'
-                  : settings.calendarId
-                    ? 'No event yet'
-                    : 'Not connected'}
-              </Text>
-            </View>
-          </ExtraSection>
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={active ? 'Cancel subscription' : 'Reactivate subscription'}
@@ -141,19 +126,6 @@ export function DetailScreen() {
             </Text>
           </Pressable>
 
-          {history.length > 0 ? (
-            <ExtraSection title="Price history">
-              {history.map((entry) => (
-                <View key={entry.id} style={styles.row}>
-                  <Text style={styles.rowLabel}>{formatLongDate(entry.effectiveDate)}</Text>
-                  <Text style={styles.rowValue}>
-                    {formatMoney(entry.amountCents, sub.currency)}
-                  </Text>
-                </View>
-              ))}
-            </ExtraSection>
-          ) : null}
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Delete subscription"
@@ -165,18 +137,6 @@ export function DetailScreen() {
         </>
       }
     />
-  );
-}
-
-function ExtraSection({ title, children }: { title: string; children: React.ReactNode }) {
-  const colors = useWebColors();
-  const { settings } = useApp();
-  const styles = createStyles(colors, settings);
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.card}>{children}</View>
-    </View>
   );
 }
 
@@ -196,34 +156,6 @@ function createStyles(colors: ThemeColors, settings: Pick<AppSettings, 'fontSize
       backgroundColor: colors.accent,
     },
     backButtonText: { color: colors.onAccent, fontSize: 14 * scale, fontWeight: '600', fontFamily: bold },
-    section: { gap: 8 },
-    sectionTitle: {
-      color: colors.muted,
-      fontSize: 13 * scale,
-      fontWeight: '600',
-      fontFamily: regular,
-      paddingHorizontal: 4,
-    },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: colors.hairline,
-      overflow: 'hidden',
-    },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: spacing.md,
-      paddingHorizontal: spacing.lg,
-      paddingVertical: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.hairline,
-      minHeight: 48,
-    },
-    rowLabel: { color: colors.ink, fontSize: 14 * scale, fontWeight: '500', fontFamily: regular },
-    rowValue: { color: colors.ink, fontSize: 14 * scale, fontFamily: regular, textAlign: 'right' },
     cancelButton: {
       alignItems: 'center',
       justifyContent: 'center',
