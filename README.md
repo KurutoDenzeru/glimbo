@@ -1,6 +1,6 @@
 # 📡 Glimbo — Local-First Subscription Tracker
 
-<img src="docs/banner.png" alt="Glimbo — Every renewal, on your calendar." width="100%">
+<img src="docs/banner.webp" alt="Glimbo — Every renewal, on your calendar." width="100%">
 
 [![Expo](https://shieldcn.dev/badge/Expo-SDK%2058-000020.svg?variant=branded&size=xs&logo=expo)](https://docs.expo.dev)
 [![React Native](https://shieldcn.dev/badge/React%20Native.svg?variant=branded&size=xs&logo=react)](https://reactnative.dev)
@@ -14,12 +14,12 @@ Local-first subscription tracker for iOS, Android, and web. Track renewals, spen
 
 | iOS | Android |
 | --- | --- |
-| <img src="docs/screenshots/home-ios.png" width="280" alt="Glimbo Dashboard on iOS"> | <img src="docs/screenshots/home-android.png" width="280" alt="Glimbo Dashboard on Android"> |
-| <img src="docs/screenshots/add-ios.png" width="280" alt="Add subscription on iOS"> | <img src="docs/screenshots/add-android.png" width="280" alt="Add subscription on Android"> |
+| <img src="docs/screenshots/home-ios.webp" width="280" alt="Glimbo Dashboard on iOS"> | <img src="docs/screenshots/home-android.webp" width="280" alt="Glimbo Dashboard on Android"> |
+| <img src="docs/screenshots/add-ios.webp" width="280" alt="Add subscription on iOS"> | <img src="docs/screenshots/add-android.webp" width="280" alt="Add subscription on Android"> |
 
 ## 🧩 Widgets
 
-<img src="docs/widgets.png" alt="Glimbo home screen widgets on iOS and Android" width="100%">
+<img src="docs/widgets.webp" alt="Glimbo home screen widgets on iOS and Android" width="100%">
 
 ## ⚡ Getting Started
 
