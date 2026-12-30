@@ -29,6 +29,7 @@ import {
   tag,
 } from '@expo/ui/swift-ui/modifiers';
 import { useEffect, useState } from 'react';
+import { AppLogo } from '@/components/AppLogo';
 import { BrandIcon } from '@/components/BrandIcon';
 import { IosPrimaryButton } from '@/components/native/IosPrimaryButton';
 import { IosHost, iosSecondary, useIosPalette } from '@/components/native/ios';
@@ -108,6 +109,9 @@ export function OnboardingScreen() {
           ]}
         >
           <HStack spacing={8} modifiers={[frame({ maxWidth: 9999 })]}>
+            <RNHostView matchContents>
+              <AppLogo size={26} />
+            </RNHostView>
             <Text modifiers={[font({ size: 18, weight: 'bold' }), foregroundStyle(palette.ink)]}>
               Glimbo
             </Text>

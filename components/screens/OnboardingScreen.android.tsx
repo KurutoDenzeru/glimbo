@@ -37,6 +37,7 @@ import NotificationsIcon from '@expo/material-symbols/notifications.xml';
 import PaymentsIcon from '@expo/material-symbols/payments.xml';
 import SellIcon from '@expo/material-symbols/sell.xml';
 import { useEffect, useState } from 'react';
+import { AppLogo } from '@/components/AppLogo';
 import { BrandIcon } from '@/components/BrandIcon';
 import { AndroidHost, useAndroidPalette } from '@/components/native/android';
 import { useApp } from '@/lib/app-context';
@@ -123,7 +124,10 @@ export function OnboardingScreen() {
         modifiers={[fillMaxSize(), padding(side, layout.isLandscape ? 12 : 20, side, layout.isLandscape ? 12 : 20)]}
         verticalArrangement={{ spacedBy: 16 }}
       >
-        <Row verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+        <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }} modifiers={[fillMaxWidth()]}>
+          <RNHostView matchContents>
+            <AppLogo size={26} />
+          </RNHostView>
           <Text color={palette.ink} style={{ fontSize: 18, fontWeight: 'bold' }} modifiers={[weight(1)]}>
             Glimbo
           </Text>

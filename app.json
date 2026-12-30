@@ -12,6 +12,7 @@
       "bundleIdentifier": "com.glimbo.app",
       "buildNumber": "1",
       "supportsTablet": true,
+      "icon": "./assets/images/AppIcon.icon",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Glimbo connects to the Metro dev server while debugging.",
         "NSBonjourServices": [
@@ -32,7 +33,7 @@
         "ACCESS_LOCAL_NETWORK"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#0E7C66",
+        "backgroundColor": "#17171A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -74,8 +75,8 @@
           "imageWidth": 140,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#F6F6F4",
-            "image": "./assets/images/splash-icon.png"
+            "backgroundColor": "#0B0B0C",
+            "image": "./assets/images/splash-icon-dark.png"
           }
         }
       ],

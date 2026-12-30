@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppLogo } from '@/components/AppLogo';
 import { FoldableHinge } from '@/components/FoldableHinge';
 import { OnboardingScreen } from '@/components/screens/OnboardingScreen';
 import { WebShell } from '@/components/WebShell';
@@ -42,6 +43,7 @@ function LockScreen() {
   const colors = colorsFor(scheme, settings.highContrast);
   return (
     <View style={[styles.center, { backgroundColor: colors.background }]}>
+      <AppLogo size={72} />
       <Text style={[styles.lockTitle, { color: colors.ink }]}>Glimbo</Text>
       <Text style={[styles.lockBody, { color: colors.muted }]}>
         Unlock to see your subscriptions.

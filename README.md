@@ -1,5 +1,7 @@
 # 📡 Glimbo — Local-First Subscription Tracker
 
+<img src="docs/banner.png" alt="Glimbo — Every renewal, on your calendar." width="100%">
+
 [![Expo](https://shieldcn.dev/badge/Expo-SDK%2058-000020.svg?variant=branded&size=xs&logo=expo)](https://docs.expo.dev)
 [![React Native](https://shieldcn.dev/badge/React%20Native.svg?variant=branded&size=xs&logo=react)](https://reactnative.dev)
 [![TypeScript](https://shieldcn.dev/badge/TypeScript.svg?variant=branded&size=xs&logo=typescript)](https://www.typescriptlang.org)

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Link, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AppLogo } from '@/components/AppLogo';
 import { useResponsiveLayout } from '@/lib/responsive';
 import { useWebColors } from '@/lib/web-theme';
 import { radius, spacing, type ThemeColors } from '@/lib/theme';
@@ -69,9 +70,7 @@ export function WebShell({ children }: { children: ReactNode }) {
     <View style={[styles.root, styles.row]}>
       <View style={styles.sidebar}>
         <View style={styles.brand}>
-          <View style={styles.brandMark}>
-            <Ionicons name="pulse" size={18} color={colors.onAccent} />
-          </View>
+          <AppLogo size={34} />
           <View style={styles.brandText}>
             <TextLike color={colors.ink} size={16} weight="700">
               Glimbo
@@ -145,14 +144,6 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.xl,
     },
     brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    brandMark: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
-      backgroundColor: colors.accent,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     brandText: { gap: 2, flexShrink: 1 },
     nav: { gap: spacing.xs, flex: 1 },
     navItem: {

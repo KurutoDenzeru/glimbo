@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppLogo } from '@/components/AppLogo';
 import { BrandIcon } from '@/components/BrandIcon';
 import { Button, Chip } from '@/components/WebUI';
 import { useApp } from '@/lib/app-context';
@@ -113,7 +114,10 @@ export function OnboardingScreen() {
         ]}
       >
         <View style={styles.topRow}>
-          <Text style={[styles.brand, { color: colors.ink }]}>Glimbo</Text>
+          <View style={styles.brandRow}>
+            <AppLogo size={28} />
+            <Text style={[styles.brand, { color: colors.ink }]}>Glimbo</Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Skip onboarding"
@@ -263,6 +267,7 @@ function createStyles(colors: ThemeColors) {
       gap: spacing.xl,
     },
     topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     brand: { fontSize: 18, fontWeight: '700' },
     skip: { fontSize: 14, fontWeight: '600' },
     hero: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.lg },
