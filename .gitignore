@@ -47,3 +47,6 @@ example
 
 # local browser automation logs
 .playwright-cli/
+
+# release build artifacts
+/build/

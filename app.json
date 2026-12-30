@@ -2,14 +2,15 @@
   "expo": {
     "name": "Glimbo",
     "slug": "glimbo",
-    "version": "1.0.0",
-    "runtimeVersion": "1.0.0",
+    "version": "0.1.0",
+    "runtimeVersion": "0.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "glimbo",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.glimbo.app",
+      "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Glimbo connects to the Metro dev server while debugging.",
@@ -26,6 +27,7 @@
     },
     "android": {
       "package": "com.glimbo.app",
+      "versionCode": 1,
       "permissions": [
         "ACCESS_LOCAL_NETWORK"
       ],
