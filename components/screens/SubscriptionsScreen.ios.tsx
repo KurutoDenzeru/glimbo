@@ -205,7 +205,7 @@ function SubscriptionRow({
   onOpen: () => void;
 }) {
   const active = row.status === 'active';
-  const subtitle = `${row.category}${row.plan ? ` · ${row.plan}` : ''} · ${
+  const subtitle = `${row.category} · ${
     active ? renewalLabel(row.nextRenewalDate, today) : `Cancelled ${formatShortDate(row.nextRenewalDate)}`
   }`;
 

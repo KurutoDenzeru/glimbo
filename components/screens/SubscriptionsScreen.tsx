@@ -106,8 +106,7 @@ export function SubscriptionsScreen() {
                         {row.name}
                       </Text>
                       <Text style={styles.subtitle} numberOfLines={1}>
-                        {row.category}
-                        {row.plan ? ` · ${row.plan}` : ''} ·{' '}
+                        {row.category} ·{' '}
                         {isActive
                           ? renewalLabel(row.nextRenewalDate, today)
                           : `Cancelled ${formatShortDate(row.nextRenewalDate)}`}

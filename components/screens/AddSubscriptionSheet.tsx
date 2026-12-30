@@ -36,7 +36,6 @@ export function AddSubscriptionSheet() {
         brandId: null,
         brandImage: null,
         brandColor: CUSTOM_BRAND_COLORS[0],
-        plan: '',
         notes: '',
         reminderMode: settings.defaultReminderMode,
       }}

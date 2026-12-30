@@ -101,7 +101,6 @@ export function DetailScreen() {
         brandId: sub.brandId,
         brandImage: sub.brandImage,
         brandColor: sub.brandColor ?? CUSTOM_BRAND_COLORS[0],
-        plan: sub.plan ?? '',
         notes: sub.notes ?? '',
         reminderMode: sub.reminderMode as SubscriptionInput['reminderMode'],
       }}

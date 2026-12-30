@@ -50,7 +50,6 @@ export interface SubscriptionEditorInitial {
   brandId: string | null;
   brandImage: string | null;
   brandColor: string;
-  plan: string;
   notes: string;
   reminderMode: SubscriptionInput['reminderMode'];
 }
@@ -88,7 +87,6 @@ export function SubscriptionEditorSheet({
   const [brandId, setBrandId] = useState<string | null>(initial.brandId);
   const [brandImage, setBrandImage] = useState<string | null>(initial.brandImage);
   const [brandColor, setBrandColor] = useState(initial.brandColor || CUSTOM_BRAND_COLORS[0]);
-  const [plan, setPlan] = useState(initial.plan);
   const [notes, setNotes] = useState(initial.notes);
   const [reminderMode, setReminderMode] = useState<SubscriptionInput['reminderMode']>(
     initial.reminderMode,
@@ -139,7 +137,7 @@ export function SubscriptionEditorSheet({
       billingCycle,
       nextRenewalDate,
       category: resolvedCategory,
-      plan: plan.trim() || null,
+      plan: null,
       brandId: resolvedBrandId,
       brandImage: custom ? brandImage : null,
       brandColor: custom ? brandColor : null,
@@ -304,7 +302,6 @@ export function SubscriptionEditorSheet({
                       <InlinePicker value={category} options={categoryOptions} onChange={setCategory} />
                     </PickerRow>
                   ) : null}
-                  <TextRow label="Plan or tag" value={plan} onChangeText={setPlan} placeholder="Optional" />
                 </EditorSection>
 
                 <EditorSection title="Billing and renewal">
