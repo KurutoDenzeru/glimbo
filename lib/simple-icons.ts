@@ -1,3 +1,5 @@
+import { SIMPLE_ICON_CATALOG } from './simple-icons-catalog.generated';
+
 const SIMPLE_ICON_SLUGS: Record<string, string> = {
   claude: 'claude',
   gemini: 'googlegemini',
@@ -165,8 +167,98 @@ const SIMPLE_ICON_SLUGS: Record<string, string> = {
   vox: 'vox',
 };
 
+export interface SimpleIconMeta {
+  slug: string;
+  title: string;
+  hex: string;
+  aliases: string[];
+}
+
+function normalize(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const CATALOG: SimpleIconMeta[] = SIMPLE_ICON_CATALOG.map(([slug, title, hex, aliases]) => ({
+  slug,
+  title,
+  hex,
+  aliases: aliases ? aliases.split('|') : [],
+}));
+const BY_SLUG = new Map(CATALOG.map((icon) => [icon.slug, icon]));
+const SEARCH_TEXT = new Map(
+  CATALOG.map((icon) => [
+    icon.slug,
+    normalize([icon.title, icon.slug, ...icon.aliases].join(' ')),
+  ]),
+);
+
 export function simpleIconSlug(brandId: string): string | null {
   return SIMPLE_ICON_SLUGS[brandId] ?? null;
+}
+
+export function simpleIconMeta(slug: string): SimpleIconMeta | undefined {
+  return BY_SLUG.get(slug);
+}
+
+export function searchSimpleIcons(query: string): SimpleIconMeta[] {
+  const terms = normalize(query).split(' ').filter(Boolean);
+  if (terms.length === 0) return CATALOG;
+  return CATALOG.filter((icon) => {
+    const text = SEARCH_TEXT.get(icon.slug) ?? '';
+    return terms.every((term) => text.includes(term));
+  });
+}
+
+function parseHex(hex: string): [number, number, number] {
+  const value = hex.replace('#', '');
+  const full =
+    value.length === 3
+      ? value
+          .split('')
+          .map((char) => char + char)
+          .join('')
+      : value;
+  return [
+    parseInt(full.slice(0, 2), 16) || 0,
+    parseInt(full.slice(2, 4), 16) || 0,
+    parseInt(full.slice(4, 6), 16) || 0,
+  ];
+}
+
+function toHex(value: number): string {
+  return Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, '0')
+    .toUpperCase();
+}
+
+function mixHex(base: string, tint: string, amount: number): string {
+  const [br, bg, bb] = parseHex(base);
+  const [tr, tg, tb] = parseHex(tint);
+  return `#${toHex(br + (tr - br) * amount)}${toHex(bg + (tg - bg) * amount)}${toHex(bb + (tb - bb) * amount)}`;
+}
+
+export interface SimpleIconTile {
+  background: string;
+  foreground: string;
+  light: boolean;
+}
+
+export function simpleIconTile(hex: string, scheme: 'light' | 'dark'): SimpleIconTile {
+  const [red, green, blue] = parseHex(hex);
+  const light = (0.299 * red + 0.587 * green + 0.114 * blue) / 255 < 0.45;
+  const base = light
+    ? scheme === 'dark'
+      ? '#E8E8E4'
+      : '#FFFFFF'
+    : scheme === 'dark'
+      ? '#0B0B0C'
+      : '#1A1A1E';
+  return {
+    background: mixHex(base, hex, light ? 0.18 : 0.24),
+    foreground: `#${hex.replace('#', '').toUpperCase()}`,
+    light,
+  };
 }
 
 export function normalizeSimpleIconSvg(xml: string, color: string): string {

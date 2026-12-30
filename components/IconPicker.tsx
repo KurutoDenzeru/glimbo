@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
 import { useApp } from '@/lib/app-context';
-import { searchBrands } from '@/lib/catalog';
+import { BRANDS, searchBrands } from '@/lib/catalog';
 import { tapHaptic } from '@/lib/haptics';
+import { inferCategory } from '@/lib/merchant';
+import { searchSimpleIcons, simpleIconSlug } from '@/lib/simple-icons';
 import type { AppSettings } from '@/lib/settings';
 import { fontSizeScale } from '@/lib/validation';
 import { radius, spacing, type ThemeColors } from '@/lib/theme';
@@ -27,6 +29,12 @@ interface IconOption {
   brandColor: string | null;
 }
 
+const PAGE_SIZE = 120;
+
+const CURATED_SLUGS = new Set(
+  BRANDS.map((brand) => simpleIconSlug(brand.id)).filter((slug): slug is string => Boolean(slug)),
+);
+
 export function IconPickerPage({
   value,
   name,
@@ -40,8 +48,31 @@ export function IconPickerPage({
   const { settings } = useApp();
   const styles = createStyles(colors, settings);
   const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const brands = useMemo(() => searchBrands(query), [query]);
+  const simpleIcons = useMemo(
+    () => searchSimpleIcons(query).filter((icon) => !CURATED_SLUGS.has(icon.slug)),
+    [query],
+  );
   const search = query.trim().toLowerCase();
+  const brandOptions: IconOption[] = [
+    ...brands.map((brand) => ({
+      id: brand.id,
+      label: brand.name,
+      brandId: brand.id,
+      category: brand.category,
+      brandImage: null,
+      brandColor: null,
+    })),
+    ...simpleIcons.map((icon) => ({
+      id: `simple:${icon.slug}`,
+      label: icon.title,
+      brandId: `simple:${icon.slug}`,
+      category: inferCategory(icon.title) ?? 'Other',
+      brandImage: null,
+      brandColor: null,
+    })),
+  ].sort((a, b) => a.label.localeCompare(b.label));
   const options: IconOption[] = [
     ...(!search || 'automatic'.includes(search)
       ? [
@@ -67,15 +98,13 @@ export function IconPickerPage({
           },
         ]
       : []),
-    ...brands.map((brand) => ({
-      id: brand.id,
-      label: brand.name,
-      brandId: brand.id,
-      category: brand.category,
-      brandImage: null,
-      brandColor: null,
-    })),
+    ...brandOptions,
   ];
+  const visibleOptions = options.slice(0, visibleCount);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [query]);
 
   return (
     <View style={styles.page}>
@@ -108,7 +137,7 @@ export function IconPickerPage({
       </View>
       <FlatList
         style={{ flex: 1 }}
-        data={options}
+        data={visibleOptions}
         keyExtractor={(option) => option.id}
         numColumns={4}
         initialNumToRender={16}
@@ -117,6 +146,20 @@ export function IconPickerPage({
         contentContainerStyle={styles.pageContent}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={<Text style={styles.empty}>No services match that search.</Text>}
+        ListFooterComponent={
+          options.length > visibleCount ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Show more icons"
+              onPress={() =>
+                setVisibleCount((count) => Math.min(options.length, count + PAGE_SIZE))
+              }
+              style={styles.showMore}
+            >
+              <Text style={styles.showMoreLabel}>Show more icons</Text>
+            </Pressable>
+          ) : undefined
+        }
         renderItem={({ item: option }) => {
           const selected = value === option.id;
           return (
@@ -243,5 +286,12 @@ function createStyles(colors: ThemeColors, settings: Pick<AppSettings, 'fontSize
       textAlign: 'center',
     },
     optionLabelSelected: { color: colors.ink, fontWeight: '600', fontFamily: bold },
+    showMore: { alignItems: 'center', paddingVertical: 14 },
+    showMoreLabel: {
+      color: colors.accent,
+      fontSize: 14 * scale,
+      fontWeight: '600',
+      fontFamily: bold,
+    },
   });
 }
