@@ -1,6 +1,7 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Ionicons } from '@expo/vector-icons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { isRunningInExpoGo } from 'expo';
 import * as Font from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -60,6 +61,7 @@ function LockScreen() {
 function RootNavigator() {
   const { ready, error, scheme, settings, locked, onboardingVisible } = useApp();
   const colors = colorsFor(scheme, settings.highContrast);
+  const expoGo = isRunningInExpoGo();
 
   useEffect(() => {
     if (ready || error) SplashScreen.hideAsync().catch(() => {});
@@ -141,6 +143,7 @@ function RootNavigator() {
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: colors.background },
         headerShown: Platform.OS !== 'web',
+        ...(expoGo ? {} : { statusBarStyle: scheme === 'dark' ? 'light' : 'dark' }),
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
