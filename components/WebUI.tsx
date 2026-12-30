@@ -113,16 +113,21 @@ export function BodyText({
   size = 14,
   weight = '400',
   color,
+  numberOfLines,
 }: {
   children: ReactNode;
   muted?: boolean;
   size?: number;
   weight?: '400' | '500' | '600' | '700';
   color?: string;
+  numberOfLines?: number;
 }) {
   const colors = useWebColors();
   return (
-    <Text style={{ color: color ?? (muted ? colors.muted : colors.ink), fontSize: size, fontWeight: weight }}>
+    <Text
+      numberOfLines={numberOfLines}
+      style={{ color: color ?? (muted ? colors.muted : colors.ink), fontSize: size, fontWeight: weight }}
+    >
       {children}
     </Text>
   );
@@ -173,10 +178,12 @@ export function IconButton({
   icon,
   label,
   onPress,
+  tint,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   onPress: () => void;
+  tint?: string;
 }) {
   const colors = useWebColors();
   return (
@@ -193,7 +200,7 @@ export function IconButton({
         },
       ]}
     >
-      <Ionicons name={icon} size={18} color={colors.ink} />
+      <Ionicons name={icon} size={18} color={tint ?? colors.ink} />
     </Pressable>
   );
 }

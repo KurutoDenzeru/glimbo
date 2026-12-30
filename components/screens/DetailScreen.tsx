@@ -74,7 +74,7 @@ export function DetailScreen() {
   function handleDelete() {
     confirmAction(
       'Move to Trash?',
-      'This removes the subscription, its price history, and its calendar event.',
+      'This removes its calendar event and reminder. You can restore it from Settings > Data > Trash.',
       () => {
         void removeSubscription(sub.id).then(() => {
           saveHaptic();

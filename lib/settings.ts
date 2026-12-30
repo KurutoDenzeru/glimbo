@@ -18,6 +18,14 @@ import {
 
 export type ReminderMode = (typeof REMINDER_MODE_VALUES)[number];
 
+export const TRASH_RETENTION_DAYS = [7, 14, 30, 90] as const;
+
+export function trashRetentionLabel(days: number): string {
+  if (days === 14) return '2 weeks';
+  if (days === 90) return '90 days';
+  return `${days} days`;
+}
+
 export interface AppSettings {
   appearance: Appearance;
   dyslexicFont: boolean;
@@ -35,6 +43,7 @@ export interface AppSettings {
   defaultCategory: string;
   defaultReminderMode: ReminderMode;
   defaultSort: UpcomingSort;
+  trashRetentionDays: number;
   calendarId: string;
   appLock: boolean;
   onboardingComplete: boolean;
@@ -57,6 +66,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   defaultCategory: 'AI',
   defaultReminderMode: 'both',
   defaultSort: 'date',
+  trashRetentionDays: 30,
   calendarId: '',
   appLock: false,
   onboardingComplete: false,
@@ -98,6 +108,9 @@ export function parseSettings(raw: Record<string, string>): AppSettings {
       raw.default_sort === 'price' || raw.default_sort === 'name'
         ? raw.default_sort
         : DEFAULT_SETTINGS.defaultSort,
+    trashRetentionDays: [7, 14, 30, 90].includes(Number(raw.trash_retention_days))
+      ? Number(raw.trash_retention_days)
+      : DEFAULT_SETTINGS.trashRetentionDays,
     calendarId: raw.calendar_id ?? '',
     appLock: parseBooleanSetting(raw.app_lock),
     onboardingComplete: parseBooleanSetting(raw.onboarding_complete),
@@ -129,6 +142,9 @@ export function settingsToRows(settings: Partial<AppSettings>): Record<string, s
     rows.default_reminder_mode = settings.defaultReminderMode;
   }
   if (settings.defaultSort !== undefined) rows.default_sort = settings.defaultSort;
+  if (settings.trashRetentionDays !== undefined) {
+    rows.trash_retention_days = String(settings.trashRetentionDays);
+  }
   if (settings.calendarId !== undefined) rows.calendar_id = settings.calendarId;
   if (settings.appLock !== undefined) rows.app_lock = settings.appLock ? '1' : '0';
   if (settings.onboardingComplete !== undefined) {

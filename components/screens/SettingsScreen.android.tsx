@@ -45,7 +45,7 @@ import { BILLING_CYCLES, CYCLE_LABELS, type BillingCycle } from '@/lib/billing';
 import type { UpcomingSort } from '@/lib/calendar-view';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
 import { useResponsiveLayout } from '@/lib/responsive';
-import { reminderTimeLabel } from '@/lib/settings';
+import { TRASH_RETENTION_DAYS, reminderTimeLabel, trashRetentionLabel } from '@/lib/settings';
 import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
 import { REMINDER_MODE_VALUES } from '@/db/schema';
 import {
@@ -632,6 +632,35 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
                   </DropdownMenu.Items>
                 </DropdownMenu>
               ) : null}
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'data' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
+              <AndroidSectionHeader icon={RestartAltIcon} title="Trash" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Deleted subscriptions stay here until auto delete. Restore them or remove them forever.
+              </Text>
+              <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+                <ThemeSegmentedControl
+                  value={String(settings.trashRetentionDays)}
+                  options={TRASH_RETENTION_DAYS.map((days) => ({
+                    value: String(days),
+                    label: trashRetentionLabel(days),
+                  }))}
+                  onChange={(value) =>
+                    updateSettings({ trashRetentionDays: Number(value) })
+                  }
+                  accessibilityLabel="Auto delete after"
+                />
+              </RNHostView>
+              <OutlinedButton onClick={() => router.push('/trash' as Href)} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Open Trash
+                </Text>
+              </OutlinedButton>
             </Column>
           </Card>
           ) : null}

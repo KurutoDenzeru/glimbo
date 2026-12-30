@@ -218,6 +218,14 @@ function RootNavigator() {
           animation: 'slide_from_right',
         }}
       />
+      <Stack.Screen
+        name="trash"
+        options={{
+          title: 'Trash',
+          headerShown: false,
+          animation: 'slide_from_right',
+        }}
+      />
     </Stack>
   );
 

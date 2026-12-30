@@ -76,6 +76,7 @@ describe('settings parsing', () => {
       defaultCategory: 'AI',
       defaultReminderMode: 'both',
       defaultSort: 'date',
+      trashRetentionDays: 30,
       calendarId: 'cal-1',
       appLock: true,
       onboardingComplete: true,

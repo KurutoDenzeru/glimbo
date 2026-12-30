@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   status text DEFAULT 'active' NOT NULL,
   calendar_event_id text,
   reminder_mode text DEFAULT 'calendar' NOT NULL,
-  created_at text NOT NULL
+  created_at text NOT NULL,
+  deleted_at text
 );
 CREATE TABLE IF NOT EXISTS price_history (
   id integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -47,6 +48,7 @@ const SUBSCRIPTION_COLUMNS: [string, string][] = [
   ['brand_id', 'brand_id text'],
   ['brand_image', 'brand_image text'],
   ['brand_color', 'brand_color text'],
+  ['deleted_at', 'deleted_at text'],
 ];
 
 async function migrate(client: SQLiteDatabase): Promise<void> {

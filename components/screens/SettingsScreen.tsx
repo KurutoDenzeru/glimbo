@@ -9,7 +9,7 @@ import { pickBackup, shareBackup } from '@/lib/data-transfer';
 import { BILLING_CYCLES, CYCLE_LABELS, type BillingCycle } from '@/lib/billing';
 import type { UpcomingSort } from '@/lib/calendar-view';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
-import { reminderTimeLabel } from '@/lib/settings';
+import { TRASH_RETENTION_DAYS, reminderTimeLabel, trashRetentionLabel } from '@/lib/settings';
 import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
 import { REMINDER_MODE_VALUES } from '@/db/schema';
 import {
@@ -49,6 +49,7 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
   const meta = settingsSection(section);
   const {
     settings,
+    trashedSubscriptions,
     calendarStatus,
     calendarMessage,
     calendars,
@@ -474,6 +475,32 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
             </View>
           </View>
         ) : null}
+      </Card>
+
+      <Card style={section === 'data' ? undefined : styles.hidden}>
+        <SectionTitle icon="trash-outline">Trash</SectionTitle>
+        <BodyText muted size={13}>
+          Deleted subscriptions stay here until auto delete. Restore them or remove them forever.
+        </BodyText>
+        <BodyText weight="500" size={13}>
+          Auto delete after
+        </BodyText>
+        <Segmented
+          value={String(settings.trashRetentionDays)}
+          options={TRASH_RETENTION_DAYS.map((days) => ({
+            value: String(days),
+            label: trashRetentionLabel(days),
+          }))}
+          onChange={(value) => void updateSettings({ trashRetentionDays: Number(value) })}
+        />
+        <View style={styles.chips}>
+          <Button
+            label={`Open Trash${trashedSubscriptions.length ? ` (${trashedSubscriptions.length})` : ''}`}
+            icon="trash-outline"
+            variant="secondary"
+            onPress={() => router.push('/trash' as Href)}
+          />
+        </View>
       </Card>
 
       <Card style={section === 'data' ? undefined : styles.hidden}>

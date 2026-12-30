@@ -18,7 +18,11 @@ import {
   getSubscription,
   listAllPriceHistory,
   listSubscriptions,
+  listTrashedSubscriptions,
+  moveSubscriptionToTrash,
+  purgeExpiredTrash,
   replaceAllData,
+  restoreSubscriptionRow,
   setSetting,
   updateSubscription,
 } from '@/db/queries';
@@ -58,6 +62,7 @@ interface AppContextValue {
   settings: AppSettings;
   scheme: 'light' | 'dark';
   subscriptions: Subscription[];
+  trashedSubscriptions: Subscription[];
   calendarStatus: CalendarSyncStatus;
   calendarMessage: string | null;
   calendars: CalendarOption[];
@@ -71,6 +76,9 @@ interface AppContextValue {
   cancelSubscription: (id: number) => Promise<void>;
   reactivateSubscription: (id: number) => Promise<void>;
   removeSubscription: (id: number) => Promise<void>;
+  restoreSubscription: (id: number) => Promise<void>;
+  deleteForever: (id: number) => Promise<void>;
+  emptyTrash: () => Promise<void>;
   createBackupJson: () => string;
   importBackup: (text: string) => Promise<{ ok: boolean; error: string | null }>;
   deleteAllData: () => Promise<void>;
@@ -99,6 +107,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [trashedSubscriptions, setTrashedSubscriptions] = useState<Subscription[]>([]);
   const [calendarStatus, setCalendarStatus] = useState<CalendarSyncStatus>('not_connected');
   const [calendarMessage, setCalendarMessage] = useState<string | null>(null);
   const [calendars, setCalendars] = useState<CalendarOption[]>([]);
@@ -107,6 +116,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const reloadSubscriptions = useCallback(() => {
     setSubscriptions(listSubscriptions());
+    setTrashedSubscriptions(listTrashedSubscriptions());
   }, []);
 
   const syncCalendarsWith = useCallback(
@@ -174,10 +184,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setSetting('time_format', localeDefaults.timeFormat);
         }
         const loaded = parseSettings(rawSettings);
+        const cutoff = new Date(
+          Date.now() - loaded.trashRetentionDays * 86_400_000,
+        ).toISOString();
+        purgeExpiredTrash(cutoff);
         const rows = listSubscriptions();
         if (cancelled) return;
         setSettings(loaded);
         setSubscriptions(rows);
+        setTrashedSubscriptions(listTrashedSubscriptions());
         setLocked(loaded.appLock);
         setOnboardingVisible(!loaded.onboardingComplete);
         setReady(true);
@@ -354,6 +369,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const rows = listSubscriptions();
       setSettings(loaded);
       setSubscriptions(rows);
+      setTrashedSubscriptions(listTrashedSubscriptions());
       setOnboardingVisible(!loaded.onboardingComplete);
       setLocked(false);
       await syncAllNotifications(rows, loaded.reminderDays, loaded.reminderHour, loaded.reminderMinute);
@@ -376,6 +392,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clearAllData();
     setSettings(DEFAULT_SETTINGS);
     setSubscriptions([]);
+    setTrashedSubscriptions([]);
     setCalendarStatus('not_connected');
     setCalendarMessage(null);
     setLocked(false);
@@ -412,11 +429,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const row = getSubscription(id);
       if (row?.calendarEventId) await deleteCalendarEvent(row.calendarEventId);
       await cancelSubscriptionNotification(id);
+      moveSubscriptionToTrash(id, new Date().toISOString());
+      reloadSubscriptions();
+    },
+    [reloadSubscriptions],
+  );
+
+  const restoreSubscription = useCallback(
+    async (id: number) => {
+      const row = getSubscription(id);
+      if (!row) return;
+      restoreSubscriptionRow(id);
+      reloadSubscriptions();
+      const restored = getSubscription(id);
+      if (restored && restored.status === 'active') {
+        await syncOne(restored, settings);
+      }
+    },
+    [reloadSubscriptions, settings, syncOne],
+  );
+
+  const deleteForever = useCallback(
+    async (id: number) => {
+      const row = getSubscription(id);
+      if (row?.calendarEventId) await deleteCalendarEvent(row.calendarEventId);
+      await cancelSubscriptionNotification(id);
       deleteSubscription(id);
       reloadSubscriptions();
     },
     [reloadSubscriptions],
   );
+
+  const emptyTrash = useCallback(async () => {
+    for (const row of listTrashedSubscriptions()) {
+      deleteSubscription(row.id);
+    }
+    reloadSubscriptions();
+  }, [reloadSubscriptions]);
+
+  const purgeTrash = useCallback(() => {
+    const cutoff = new Date(
+      Date.now() - settings.trashRetentionDays * 86_400_000,
+    ).toISOString();
+    if (purgeExpiredTrash(cutoff) > 0) reloadSubscriptions();
+  }, [reloadSubscriptions, settings.trashRetentionDays]);
+
+  useEffect(() => {
+    if (ready) purgeTrash();
+  }, [purgeTrash, ready]);
 
   const refreshCalendars = useCallback(async () => {
     if (!(await calendarPermissionGranted())) {
@@ -505,6 +565,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settings,
       scheme,
       subscriptions,
+      trashedSubscriptions,
       calendarStatus,
       calendarMessage,
       calendars,
@@ -518,6 +579,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cancelSubscription,
       reactivateSubscription,
       removeSubscription,
+      restoreSubscription,
+      deleteForever,
+      emptyTrash,
       createBackupJson,
       importBackup,
       deleteAllData,
@@ -534,6 +598,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settings,
       scheme,
       subscriptions,
+      trashedSubscriptions,
       calendarStatus,
       calendarMessage,
       calendars,
@@ -547,6 +612,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       cancelSubscription,
       reactivateSubscription,
       removeSubscription,
+      restoreSubscription,
+      deleteForever,
+      emptyTrash,
       createBackupJson,
       importBackup,
       deleteAllData,

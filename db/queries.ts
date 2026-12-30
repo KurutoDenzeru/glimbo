@@ -23,6 +23,7 @@ interface SubscriptionRow {
   calendar_event_id: string | null;
   reminder_mode: Subscription['reminderMode'];
   created_at: string;
+  deleted_at: string | null;
 }
 
 interface PriceHistoryRow {
@@ -48,6 +49,7 @@ const COLUMN_BY_FIELD: Record<keyof NewSubscription, string> = {
   calendarEventId: 'calendar_event_id',
   reminderMode: 'reminder_mode',
   createdAt: 'created_at',
+  deletedAt: 'deleted_at',
 };
 
 function mapSubscription(row: SubscriptionRow): Subscription {
@@ -68,6 +70,7 @@ function mapSubscription(row: SubscriptionRow): Subscription {
     calendarEventId: row.calendar_event_id,
     reminderMode: row.reminder_mode,
     createdAt: row.created_at,
+    deletedAt: row.deleted_at,
   };
 }
 
@@ -82,9 +85,33 @@ function mapPriceHistory(row: PriceHistoryRow): PriceHistoryEntry {
 
 export function listSubscriptions(): Subscription[] {
   const rows = getDb().getAllSync<SubscriptionRow>(
-    'SELECT * FROM subscriptions ORDER BY next_renewal_date ASC',
+    'SELECT * FROM subscriptions WHERE deleted_at IS NULL ORDER BY next_renewal_date ASC',
   );
   return rows.map(mapSubscription);
+}
+
+export function listTrashedSubscriptions(): Subscription[] {
+  const rows = getDb().getAllSync<SubscriptionRow>(
+    'SELECT * FROM subscriptions WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC',
+  );
+  return rows.map(mapSubscription);
+}
+
+export function moveSubscriptionToTrash(id: number, deletedAt: string): void {
+  getDb().runSync('UPDATE subscriptions SET deleted_at = ? WHERE id = ?', [deletedAt, id]);
+}
+
+export function restoreSubscriptionRow(id: number): void {
+  getDb().runSync('UPDATE subscriptions SET deleted_at = NULL WHERE id = ?', [id]);
+}
+
+export function purgeExpiredTrash(cutoffISO: string): number {
+  const rows = getDb().getAllSync<{ id: number }>(
+    'SELECT id FROM subscriptions WHERE deleted_at IS NOT NULL AND deleted_at < ?',
+    [cutoffISO],
+  );
+  for (const row of rows) deleteSubscription(row.id);
+  return rows.length;
 }
 
 export function listActiveSubscriptions(): Subscription[] {
@@ -200,8 +227,8 @@ export function replaceAllData(data: {
         `INSERT INTO subscriptions (
           id, name, amount_cents, currency, billing_cycle, next_renewal_date, category,
           plan, brand_id, brand_image, brand_color, notes, status, calendar_event_id,
-          reminder_mode, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          reminder_mode, created_at, deleted_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           row.id,
           row.name,
@@ -219,6 +246,7 @@ export function replaceAllData(data: {
           row.calendarEventId,
           row.reminderMode,
           row.createdAt,
+          row.deletedAt ?? null,
         ],
       );
     }

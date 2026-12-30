@@ -39,6 +39,7 @@ import { BILLING_CYCLES, CYCLE_LABELS, type BillingCycle } from '@/lib/billing';
 import type { UpcomingSort } from '@/lib/calendar-view';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
 import { useResponsiveLayout } from '@/lib/responsive';
+import { TRASH_RETENTION_DAYS, trashRetentionLabel } from '@/lib/settings';
 import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
 import { REMINDER_MODE_VALUES } from '@/db/schema';
 import {
@@ -589,6 +590,48 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
               modifiers={[buttonStyle('bordered')]}
             />
           ) : null}
+        </Section>
+        ) : null}
+
+        {section === 'data' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="trash"
+              title="Trash"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+          footer={
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Deleted subscriptions stay here until auto delete. Restore them or remove them forever.
+            </Text>
+          }
+        >
+          <Picker
+            label="Auto delete after"
+            selection={String(settings.trashRetentionDays)}
+            onSelectionChange={(value) => {
+              const days = Number(value);
+              if (days !== settings.trashRetentionDays) {
+                updateSettings({ trashRetentionDays: days });
+              }
+            }}
+            modifiers={[pickerStyle('segmented')]}
+          >
+            {TRASH_RETENTION_DAYS.map((days) => (
+              <Text key={days} modifiers={[tag(String(days))]}>
+                {trashRetentionLabel(days)}
+              </Text>
+            ))}
+          </Picker>
+          <Button
+            label="Open Trash"
+            systemImage="trash"
+            onPress={() => router.push('/trash' as Href)}
+            modifiers={[buttonStyle('bordered')]}
+          />
         </Section>
         ) : null}
 

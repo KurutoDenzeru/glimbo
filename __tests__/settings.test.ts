@@ -9,10 +9,12 @@ describe('settings defaults', () => {
       default_category: 'Software',
       default_reminder_mode: 'notification',
       default_sort: 'price',
+      trash_retention_days: '14',
     });
     expect(parsed.haptics).toBe(false);
     expect(parsed.weekStartsOn).toBe('sunday');
     expect(parsed.defaultSort).toBe('price');
+    expect(parsed.trashRetentionDays).toBe(14);
     expect(parsed.defaultBillingCycle).toBe('yearly');
     expect(parsed.defaultCategory).toBe('Software');
     expect(parsed.defaultReminderMode).toBe('notification');
@@ -39,6 +41,7 @@ describe('settings defaults', () => {
         defaultCategory: 'AI',
         defaultReminderMode: 'calendar',
         defaultSort: 'name',
+        trashRetentionDays: 7,
       }),
     ).toEqual({
       haptics: '0',
@@ -47,6 +50,7 @@ describe('settings defaults', () => {
       default_category: 'AI',
       default_reminder_mode: 'calendar',
       default_sort: 'name',
+      trash_retention_days: '7',
     });
   });
 });

@@ -23,6 +23,7 @@ export interface Subscription {
   calendarEventId: string | null;
   reminderMode: ReminderMode;
   createdAt: string;
+  deletedAt?: string | null;
 }
 
 export interface NewSubscription {
@@ -41,6 +42,7 @@ export interface NewSubscription {
   calendarEventId?: string | null;
   reminderMode: ReminderMode;
   createdAt: string;
+  deletedAt?: string | null;
 }
 
 export interface PriceHistoryEntry {

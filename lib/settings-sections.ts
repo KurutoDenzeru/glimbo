@@ -20,7 +20,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: 'data',
     title: 'Data',
-    subtitle: 'Backups, import, and reset',
+    subtitle: 'Trash, backups, import, and reset',
     group: 'Data & about',
   },
   {
