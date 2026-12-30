@@ -2,6 +2,7 @@ import {
   Button,
   HStack,
   Image,
+  Popover,
   RNHostView,
   Spacer,
   VStack,
@@ -33,6 +34,7 @@ import {
   zIndex,
 } from '@expo/ui/swift-ui/modifiers';
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { BrandIcon } from '@/components/BrandIcon';
 import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import { useIosPalette, type IosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
@@ -53,6 +55,8 @@ import {
   type CalendarDay,
   type MonthCursor,
 } from '@/lib/calendar-view';
+import { parseISODate } from '@/lib/billing';
+import { formatMoney } from '@/lib/money';
 
 const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
@@ -225,6 +229,7 @@ export function RenewalCalendar({
             onPrev={animating ? () => {} : () => changeMonth(-1)}
             onNext={animating ? () => {} : () => changeMonth(1)}
             onToday={animating ? () => {} : goToday}
+            popoverEnabled={!animating}
           />
         </VStack>
 
@@ -311,6 +316,7 @@ function CalendarPage({
   onPrev,
   onNext,
   onToday,
+  popoverEnabled = false,
 }: {
   cursor: MonthCursor;
   subscriptions: Subscription[];
@@ -323,12 +329,21 @@ function CalendarPage({
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
+  popoverEnabled?: boolean;
 }) {
   const { settings } = useApp();
   const title = monthTitle(cursor);
   const days = buildMonthGrid(cursor, today, settings.weekStartsOn);
   const weekdays = weekdayLabels(settings.weekStartsOn);
   const renewals = renewalsInMonth(subscriptions, cursor);
+  const [dayPopover, setDayPopover] = useState<{
+    day: CalendarDay;
+    rows: Subscription[];
+  } | null>(null);
+
+  useEffect(() => {
+    setDayPopover(null);
+  }, [cursor.year, cursor.month]);
   const columns = weekdays.map((_, columnIndex) =>
     days.filter((_, index) => index % 7 === columnIndex),
   );
@@ -433,7 +448,18 @@ function CalendarPage({
               modifiers={[frame({ maxWidth: 9999 })]}
             >
               {column.map((day) => (
-                <CalendarCell key={day.iso} day={day} palette={palette} />
+                <CalendarCell
+                  key={day.iso}
+                  day={day}
+                  palette={palette}
+                  rows={renewals.get(day.iso) ?? []}
+                  popoverOpen={popoverEnabled && dayPopover?.day.iso === day.iso}
+                  onPopoverChange={(open) =>
+                    setDayPopover(open ? { day, rows: renewals.get(day.iso) ?? [] } : null)
+                  }
+                  onOpen={onOpen}
+                  onAddAtDate={onAddAtDate}
+                />
               ))}
             </VStack>
           ))}
@@ -449,6 +475,13 @@ function CalendarPage({
             onMove={onMove}
             onAddAtDate={onAddAtDate}
             onOpenDay={onOpenDay}
+            onShowDayExternal={
+              popoverEnabled
+                ? (day, dayRows) => setDayPopover({ day, rows: dayRows })
+                : undefined
+            }
+            onDismissDayPopover={() => setDayPopover(null)}
+            disableDayPopover={!popoverEnabled}
             monthKey={`${cursor.year}-${cursor.month}`}
           />
         </RNHostView>
@@ -457,8 +490,24 @@ function CalendarPage({
   );
 }
 
-function CalendarCell({ day, palette }: { day: CalendarDay; palette: IosPalette }) {
-  return (
+function CalendarCell({
+  day,
+  palette,
+  rows,
+  popoverOpen,
+  onPopoverChange,
+  onOpen,
+  onAddAtDate,
+}: {
+  day: CalendarDay;
+  palette: IosPalette;
+  rows: Subscription[];
+  popoverOpen: boolean;
+  onPopoverChange: (open: boolean) => void;
+  onOpen: (id: number) => void;
+  onAddAtDate?: (dateISO: string) => void;
+}) {
+  const cell = (
     <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 }), frame({ height: 54 })]}>
       {day.isToday && day.inMonth ? (
         <Text
@@ -482,6 +531,139 @@ function CalendarCell({ day, palette }: { day: CalendarDay; palette: IosPalette 
           {String(day.day)}
         </Text>
       )}
+    </VStack>
+  );
+
+  if (rows.length === 0) return cell;
+
+  return (
+    <Popover
+      isPresented={popoverOpen}
+      onIsPresentedChange={onPopoverChange}
+      attachmentAnchor="top"
+      arrowEdge="bottom"
+    >
+      <Popover.Trigger>{cell}</Popover.Trigger>
+      <Popover.Content>
+        <DayPopover
+          day={day}
+          rows={rows}
+          palette={palette}
+          onOpen={onOpen}
+          onAddAtDate={onAddAtDate}
+          onClose={() => onPopoverChange(false)}
+        />
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+function DayPopover({
+  day,
+  rows,
+  palette,
+  onOpen,
+  onAddAtDate,
+  onClose,
+}: {
+  day: CalendarDay;
+  rows: Subscription[];
+  palette: IosPalette;
+  onOpen: (id: number) => void;
+  onAddAtDate?: (dateISO: string) => void;
+  onClose: () => void;
+}) {
+  const label = parseISODate(day.iso).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+  });
+  const total = rows.reduce((sum, row) => sum + row.amountCents, 0);
+  return (
+    <VStack
+      spacing={8}
+      alignment="leading"
+      modifiers={[frame({ width: 280 }), padding({ all: 14 })]}
+    >
+      <HStack spacing={8} modifiers={[frame({ maxWidth: 9999 })]}>
+        <Text
+          modifiers={[
+            font({ size: 17, weight: 'bold', design: 'rounded' }),
+            foregroundStyle(palette.ink),
+          ]}
+        >
+          {label}
+        </Text>
+        <Spacer />
+        <Text
+          modifiers={[
+            font({ size: 17, weight: 'semibold', design: 'rounded' }),
+            foregroundStyle(palette.ink),
+          ]}
+        >
+          {formatMoney(total, rows[0]?.currency ?? 'USD')}
+        </Text>
+      </HStack>
+      {rows.map((row) => (
+        <Button
+          key={row.id}
+          onPress={() => {
+            onClose();
+            onOpen(row.id);
+          }}
+          modifiers={[buttonStyle('plain'), frame({ maxWidth: 9999 })]}
+        >
+          <HStack spacing={10} modifiers={[frame({ maxWidth: 9999 })]}>
+            <RNHostView matchContents>
+              <BrandIcon
+                name={row.name}
+                brandId={row.brandId}
+                brandImage={row.brandImage}
+                brandColor={row.brandColor}
+                category={row.category}
+                size={30}
+              />
+            </RNHostView>
+            <Text
+              modifiers={[
+                font({ size: 15, weight: 'medium' }),
+                foregroundStyle(palette.ink),
+              ]}
+            >
+              {row.name}
+            </Text>
+            <Spacer />
+            <Text
+              modifiers={[
+                font({ size: 14, weight: 'medium' }),
+                foregroundStyle(palette.muted),
+              ]}
+            >
+              {formatMoney(row.amountCents, row.currency)}
+            </Text>
+          </HStack>
+        </Button>
+      ))}
+      {onAddAtDate ? (
+        <Button
+          onPress={() => {
+            onClose();
+            onAddAtDate(day.iso);
+          }}
+          modifiers={[buttonStyle('plain'), frame({ maxWidth: 9999 })]}
+        >
+          <HStack spacing={6} modifiers={[frame({ maxWidth: 9999 })]}>
+            <Image systemName="plus.circle.fill" size={17} color={palette.accent} />
+            <Text
+              modifiers={[
+                font({ size: 15, weight: 'semibold' }),
+                foregroundStyle(palette.accent),
+              ]}
+            >
+              Add subscription
+            </Text>
+          </HStack>
+        </Button>
+      ) : null}
     </VStack>
   );
 }

@@ -32,6 +32,9 @@ interface CalendarIconLayerProps {
   onMove?: (id: number, dateISO: string) => void;
   onAddAtDate?: (dateISO: string) => void;
   onOpenDay?: (dateISO: string) => void;
+  onShowDayExternal?: (day: CalendarDay, rows: Subscription[]) => void;
+  onDismissDayPopover?: () => void;
+  disableDayPopover?: boolean;
   monthKey?: string;
   absolute?: boolean;
 }
@@ -69,6 +72,9 @@ export function CalendarIconLayer({
   onMove,
   onAddAtDate,
   onOpenDay,
+  onShowDayExternal,
+  onDismissDayPopover,
+  disableDayPopover = false,
   monthKey,
   absolute = false,
 }: CalendarIconLayerProps) {
@@ -105,6 +111,7 @@ export function CalendarIconLayer({
     measureRoot();
     touchRef.current = { x, y };
     setPopover(null);
+    onDismissDayPopover?.();
     setDrag({ subscription, x, y, active: false });
   }
 
@@ -202,7 +209,14 @@ export function CalendarIconLayer({
           onCancel={clearDrag}
           onOpen={onOpen}
           onOpenDay={onOpenDay}
-          onShowDay={(day, dayRows) => showDay(day, dayRows, cell.left, cell.top)}
+          onShowDay={(day, dayRows) => {
+            if (onShowDayExternal) {
+              onShowDayExternal(day, dayRows);
+              return;
+            }
+            if (disableDayPopover) return;
+            showDay(day, dayRows, cell.left, cell.top);
+          }}
         />
       ))}
 
