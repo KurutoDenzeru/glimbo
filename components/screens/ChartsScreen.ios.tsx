@@ -5,14 +5,15 @@ import {
   RNHostView,
   ScrollView,
   Spacer,
-  Text,
   VStack,
 } from '@expo/ui/swift-ui';
+import { AppText as Text } from '@/components/native/AppText.ios';
 import {
   background,
   font,
   foregroundStyle,
   frame,
+  glassEffect,
   onTapGesture,
   padding,
   shapes,
@@ -24,6 +25,7 @@ import { IosHost, iosSecondary, useIosPalette, type IosPalette } from '@/compone
 import { useApp } from '@/lib/app-context';
 import { todayISO } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 import {
   activeSubscriptions,
   categoryTotals,
@@ -35,6 +37,7 @@ import {
 export function ChartsScreen() {
   const router = useRouter();
   const palette = useIosPalette();
+  const layout = useResponsiveLayout();
   const { subscriptions, settings } = useApp();
   const rows = subscriptions.filter((row) => row.currency === settings.currency);
   const categories = categoryTotals(rows);
@@ -52,7 +55,7 @@ export function ChartsScreen() {
           spacing={0}
           modifiers={[
             frame({ maxWidth: 9999 }),
-            padding({ top: 4, leading: 20, trailing: 20, bottom: 8 }),
+            padding({ top: 4, leading: layout.gutter, trailing: layout.gutter, bottom: 8 }),
           ]}
         >
           <Image
@@ -60,7 +63,10 @@ export function ChartsScreen() {
             size={21}
             color={palette.ink}
             onPress={() => router.push('/settings')}
-            modifiers={[frame({ width: 38, height: 38 })]}
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
           />
           <Spacer />
           <Text
@@ -77,7 +83,10 @@ export function ChartsScreen() {
             size={25}
             color={palette.ink}
             onPress={() => router.push('/subscription/new')}
-            modifiers={[frame({ width: 38, height: 38 })]}
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
           />
         </HStack>
 
@@ -85,7 +94,10 @@ export function ChartsScreen() {
           <VStack
             spacing={16}
             alignment="leading"
-            modifiers={[padding({ top: 8, leading: 20, trailing: 20, bottom: 100 })]}
+            modifiers={[
+              padding({ top: 8, leading: layout.gutter, trailing: layout.gutter, bottom: 100 }),
+              frame({ maxWidth: layout.isWide ? 760 : 9999 }),
+            ]}
           >
             <HStack spacing={10} modifiers={[frame({ maxWidth: 9999 })]}>
               <StatCard

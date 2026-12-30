@@ -72,6 +72,35 @@ export function parseAppearance(value: string | undefined): Appearance {
   return value === 'light' || value === 'dark' ? value : 'system';
 }
 
+export const TIME_FORMAT_VALUES = ['12h', '24h'] as const;
+export type TimeFormat = (typeof TIME_FORMAT_VALUES)[number];
+
+export function parseTimeFormat(value: string | undefined): TimeFormat {
+  return value === '24h' ? '24h' : '12h';
+}
+
+export const TIME_FORMAT_LABELS: Record<TimeFormat, string> = {
+  '12h': '12-hour',
+  '24h': '24-hour',
+};
+
+export const FONT_SIZE_VALUES = ['small', 'medium', 'large'] as const;
+export type FontSize = (typeof FONT_SIZE_VALUES)[number];
+
+export function parseFontSize(value: string | undefined): FontSize {
+  return value === 'small' || value === 'large' ? value : 'medium';
+}
+
+export function fontSizeScale(size: FontSize): number {
+  return size === 'small' ? 0.9 : size === 'large' ? 1.15 : 1;
+}
+
+export const FONT_SIZE_LABELS: Record<FontSize, string> = {
+  small: 'Small',
+  medium: 'Default',
+  large: 'Large',
+};
+
 export function parseBooleanSetting(value: string | undefined): boolean {
   return value === '1' || value === 'true';
 }

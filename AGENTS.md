@@ -16,7 +16,7 @@
 
 Glimbo is a local-first subscription tracker for iOS, Android, and web, built with Expo.
 Users track recurring charges, see monthly totals and charts, and sync renewals to a device calendar.
-Data stays on the device in SQLite through `expo-sqlite` and Drizzle ORM. There is no login, no server, and no telemetry.
+Data stays on the device in SQLite through `expo-sqlite`. There is no login, no server, and no telemetry.
 
 - Framework: Expo (React Native), TypeScript, Expo Router
 - Package manager and runtime: Bun (`bunx` for CLI tools)
@@ -41,7 +41,6 @@ Data stays on the device in SQLite through `expo-sqlite` and Drizzle ORM. There 
 - Run on iOS: `bunx expo run:ios`
 - Run on Android: `bunx expo run:android`
 - Run on web: `bunx expo start --web`
-- Generate Drizzle migration after schema changes: `bun run db:generate` (drizzle-kit)
 - Typecheck: `bun run typecheck`
 - Run tests: `bun run test`
 
@@ -70,8 +69,7 @@ components/
   WebUI.tsx                   Web cards, buttons, inputs, chips
   SpendBarChart.tsx           SVG bar chart for Android and web
   BrandIcon.tsx               Brand tiles, AI marks, and category icons
-db/                           Drizzle schema, client, queries
-drizzle/                      Generated migrations (commit them)
+db/                           SQLite types, client, and queries
 lib/
   app-context.tsx             Startup, settings, subscription actions, calendar sync
   billing.ts                  Cycles, date math, roll-forward, money normalization
@@ -127,10 +125,9 @@ __tests__/                    Jest tests
 - `reminder_mode` is `none`, `calendar`, `notification`, or `both`.
 - `settings.onboarding_complete` hides the first-launch tour once set to `1`.
 - `subscriptions.calendar_event_id` stores the matching device calendar event.
-- Put queries in `db/queries.ts`. Keep SQL inside Drizzle.
-- Never hand-edit generated files in `drizzle/`. Change `db/schema.ts`, then run `bun run db:generate`.
-- `babel.config.js` uses `babel-preset-expo` and `babel-plugin-inline-import` so `drizzle/migrations.js` can import `.sql` files. Keep that plugin list when editing Babel config.
-- Migrations run once at startup from `db/client.ts` via `runMigrations()`.
+- Put queries in `db/queries.ts` and keep SQL inside `expo-sqlite` calls.
+- Update schema SQL in `db/client.ts` when `db/schema.ts` changes.
+- Schema setup runs once at startup from `db/client.ts` via `runMigrations()`.
 
 **Calendar sync** — one-way from the app to the device calendar.
 

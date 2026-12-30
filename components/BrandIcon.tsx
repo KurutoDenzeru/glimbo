@@ -342,7 +342,15 @@ export function CategoryIcon({ category, size = 20, color }: { category: string;
 }
 
 const styles = StyleSheet.create({
-  tile: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  tile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
   lightTile: { borderWidth: 1, borderColor: 'rgba(15, 23, 42, 0.12)' },
   darkTileBorder: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.10)' },
 });

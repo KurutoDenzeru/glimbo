@@ -6,9 +6,9 @@ import {
   RNHostView,
   ScrollView,
   Spacer,
-  Text,
   VStack,
 } from '@expo/ui/swift-ui';
+import { AppText as Text } from '@/components/native/AppText.ios';
 import {
   Animation,
   animation,
@@ -17,6 +17,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  glassEffect,
   lineLimit,
   monospacedDigit,
   onTapGesture,
@@ -35,6 +36,7 @@ import type { Subscription } from '@/db/schema';
 import { useApp } from '@/lib/app-context';
 import { formatShortDate, monthlyEquivalentCents, renewalLabel, todayISO } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { activeSubscriptions, monthlyTotalCents } from '@/lib/subscriptions';
 
 type Filter = 'all' | 'active' | 'cancelled';
@@ -42,6 +44,7 @@ type Filter = 'all' | 'active' | 'cancelled';
 export function SubscriptionsScreen() {
   const router = useRouter();
   const palette = useIosPalette();
+  const layout = useResponsiveLayout();
   const { subscriptions, settings } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const today = todayISO();
@@ -61,7 +64,7 @@ export function SubscriptionsScreen() {
           spacing={0}
           modifiers={[
             frame({ maxWidth: 9999 }),
-            padding({ top: 4, leading: 20, trailing: 20, bottom: 8 }),
+            padding({ top: 4, leading: layout.gutter, trailing: layout.gutter, bottom: 8 }),
           ]}
         >
           <Image
@@ -69,7 +72,10 @@ export function SubscriptionsScreen() {
             size={21}
             color={palette.ink}
             onPress={() => router.push('/settings')}
-            modifiers={[frame({ width: 38, height: 38 })]}
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
           />
           <Spacer />
           <Text
@@ -86,7 +92,10 @@ export function SubscriptionsScreen() {
             size={25}
             color={palette.ink}
             onPress={() => router.push('/subscription/new')}
-            modifiers={[frame({ width: 38, height: 38 })]}
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
           />
         </HStack>
 
@@ -94,7 +103,10 @@ export function SubscriptionsScreen() {
           <VStack
             spacing={16}
             alignment="center"
-            modifiers={[padding({ top: 8, leading: 20, trailing: 20, bottom: 100 })]}
+            modifiers={[
+              padding({ top: 8, leading: layout.gutter, trailing: layout.gutter, bottom: 100 }),
+              frame({ maxWidth: layout.isWide ? 760 : 9999 }),
+            ]}
           >
             <VStack spacing={2} alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
               <Text

@@ -37,9 +37,12 @@ import {
 import { rollForwardRenewal, todayISO, type BillingCycle } from './billing';
 import {
   cancelSubscriptionNotification,
+  ensureNotificationPermission,
   scheduleSubscriptionNotification,
   syncAllNotifications,
 } from './notifications';
+import { detectLocaleDefaults } from './locale';
+import { syncRenewalWidget } from './widget-sync';
 import { DEFAULT_SETTINGS, parseSettings, settingsToRows, type AppSettings } from './settings';
 import { subscriptionInputSchema, type SubscriptionInput } from './validation';
 
@@ -75,6 +78,7 @@ interface AppContextValue {
   refreshCalendars: () => Promise<void>;
   syncCalendars: () => Promise<void>;
   unlock: () => Promise<void>;
+  refreshNotifications: () => Promise<boolean>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -158,7 +162,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await runMigrations();
         rollForwardPastRenewals();
-        const loaded = parseSettings(getSettings());
+        const rawSettings = getSettings();
+        const localeDefaults = detectLocaleDefaults();
+        if (rawSettings.currency === undefined) {
+          rawSettings.currency = localeDefaults.currency;
+          setSetting('currency', localeDefaults.currency);
+        }
+        if (rawSettings.time_format === undefined) {
+          rawSettings.time_format = localeDefaults.timeFormat;
+          setSetting('time_format', localeDefaults.timeFormat);
+        }
+        const loaded = parseSettings(rawSettings);
         const rows = listSubscriptions();
         if (cancelled) return;
         setSettings(loaded);
@@ -444,6 +458,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (success) setLocked(false);
   }, []);
 
+  const refreshNotifications = useCallback(async () => {
+    const granted = await ensureNotificationPermission();
+    if (granted) {
+      await syncAllNotifications(
+        listSubscriptions(),
+        settings.reminderDays,
+        settings.reminderHour,
+        settings.reminderMinute,
+      );
+    }
+    return granted;
+  }, [settings.reminderDays, settings.reminderHour, settings.reminderMinute]);
+
+  useEffect(() => {
+    syncRenewalWidget(subscriptions, settings.currency);
+  }, [subscriptions, settings.currency]);
+
   useEffect(() => {
     if (!settings.appLock) return;
     const subscription = AppState.addEventListener('change', (state) => {
@@ -490,6 +521,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshCalendars,
       syncCalendars,
       unlock,
+      refreshNotifications,
     }),
     [
       ready,
@@ -518,6 +550,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       refreshCalendars,
       syncCalendars,
       unlock,
+      refreshNotifications,
     ],
   );
 

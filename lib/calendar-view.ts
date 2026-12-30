@@ -147,6 +147,63 @@ export function monthTotalCents(rows: Subscription[], cursor: MonthCursor): numb
   return total;
 }
 
+export interface MonthEvent {
+  subscription: Subscription;
+  date: string;
+}
+
+export function monthEvents(rows: Subscription[], cursor: MonthCursor): MonthEvent[] {
+  const events: MonthEvent[] = [];
+  for (const [date, bucket] of renewalsInMonth(rows, cursor)) {
+    for (const subscription of bucket) {
+      events.push({ subscription, date });
+    }
+  }
+  events.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.subscription.name.localeCompare(b.subscription.name),
+  );
+  return events;
+}
+
+export function monthSchedule(
+  rows: Subscription[],
+  today: string,
+  cursor: MonthCursor,
+): ScheduledRenewal[] {
+  const current = monthOf(today);
+  const isCurrent = cursor.year === current.year && cursor.month === current.month;
+  const events = monthEvents(rows, cursor);
+  return events
+    .filter((event) => !isCurrent || event.date >= today)
+    .map((event) => ({ subscription: event.subscription, date: event.date }));
+}
+
+export function monthCategoryGroups(
+  rows: Subscription[],
+  cursor: MonthCursor,
+): { category: string; amountCents: number; count: number }[] {
+  const groups = new Map<string, { category: string; amountCents: number; count: number }>();
+  for (const event of monthEvents(rows, cursor)) {
+    const category = event.subscription.category || 'Other';
+    const existing = groups.get(category);
+    if (existing) {
+      existing.amountCents += event.subscription.amountCents;
+      existing.count += 1;
+    } else {
+      groups.set(category, {
+        category,
+        amountCents: event.subscription.amountCents,
+        count: 1,
+      });
+    }
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.amountCents - a.amountCents || a.category.localeCompare(b.category),
+  );
+}
+
 export function monthSummary(
   rows: Subscription[],
   today: string,
@@ -156,9 +213,13 @@ export function monthSummary(
   if (cursor.year === current.year && cursor.month === current.month) {
     return { amountCents: remainingThisMonthCents(rows, today), label: 'Remaining this month' };
   }
+  const isPast =
+    cursor.year < current.year || (cursor.year === current.year && cursor.month < current.month);
   return {
     amountCents: monthTotalCents(rows, cursor),
-    label: `Due in ${monthTitle(cursor).month}`,
+    label: isPast
+      ? `Scheduled in ${monthTitle(cursor).month}`
+      : `Due in ${monthTitle(cursor).month}`,
   };
 }
 

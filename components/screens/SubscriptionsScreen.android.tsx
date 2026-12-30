@@ -9,8 +9,8 @@ import {
   Shape,
   SingleChoiceSegmentedButtonRow,
   Surface,
-  Text,
 } from '@expo/ui/jetpack-compose';
+import { AppText as Text } from '@/components/native/AppText.android';
 import {
   alpha,
   fillMaxSize,
@@ -30,6 +30,7 @@ import type { Subscription } from '@/db/schema';
 import { useApp } from '@/lib/app-context';
 import { formatShortDate, monthlyEquivalentCents, renewalLabel, todayISO } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { activeSubscriptions, monthlyTotalCents } from '@/lib/subscriptions';
 import { useAnimatedNumber } from '@/lib/use-animated-number';
 
@@ -46,6 +47,8 @@ export function SubscriptionsScreen() {
   const palette = useAndroidPalette();
   const { subscriptions, settings } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
+  const layout = useResponsiveLayout();
+  const side = Math.max(layout.gutter, (layout.width - layout.contentWidth) / 2);
   const today = todayISO();
   const active = activeSubscriptions(subscriptions);
   const cancelled = subscriptions.filter((row) => row.status === 'cancelled');
@@ -62,7 +65,7 @@ export function SubscriptionsScreen() {
       <Column modifiers={[fillMaxSize()]}>
         <Row
           verticalAlignment="center"
-          modifiers={[fillMaxWidth(), padding(20, 4, 20, 8)]}
+          modifiers={[fillMaxWidth(), padding(side, 4, side, 8)]}
         >
           <IconButton onClick={() => router.push('/settings')}>
             <Icon source={SettingsIcon} size={22} tint={palette.ink} contentDescription="Settings" />
@@ -80,7 +83,7 @@ export function SubscriptionsScreen() {
         </Row>
 
         <LazyColumn
-          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+          contentPadding={{ start: side, top: 8, end: side, bottom: 100 }}
           verticalArrangement={{ spacedBy: 14 }}
           modifiers={[weight(1), fillMaxWidth()]}
         >

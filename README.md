@@ -45,7 +45,6 @@ Native builds use Expo prebuild output in `ios/` and `android/`. Both folders ar
 ```bash
 bun run typecheck   # tsc --noEmit
 bun run test        # Jest unit tests
-bun run db:generate # Generate Drizzle migrations after schema changes
 ```
 
 Before opening a pull request, run `bun run typecheck` and `bun run test`.
@@ -73,10 +72,9 @@ components/
   WebShell.tsx                Sidebar and dock for web
   WebUI.tsx                   Web cards, buttons, inputs, chips
 db/
-  schema.ts                   Drizzle schema for subscriptions, price_history, settings
-  client.ts                   Opens SQLite and runs migrations
-  queries.ts                  Local queries
-drizzle/                      Generated migrations and metadata
+  schema.ts                   Types and constants for subscriptions, price_history, settings
+  client.ts                   Opens expo-sqlite and runs schema setup
+  queries.ts                  Local SQLite queries
 lib/
   app-context.tsx             Startup, settings, subscription actions, calendar sync
   billing.ts                  Cycles, date math, roll-forward, monthly normalization
@@ -116,10 +114,6 @@ Calendar sync is one-way from the app to the device calendar.
 - Notes: billing cycle and a `glimbo://subscription/[id]` deep link.
 - Missing events are recreated on app open. Revoked permission keeps local data safe.
 - Past renewals roll forward to the next cycle on app open.
-
-## 🔒 Privacy
-
-Glimbo keeps subscriptions, notes, price history, provider images, and settings in a local SQLite database. Calendar events go only to the device calendar you choose. Reminders are local notifications. There is no account, no server, and no analytics.
 
 ## 🤝🏻 Contributing
 

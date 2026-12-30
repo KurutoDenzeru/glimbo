@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { useApp } from '@/lib/app-context';
 
 export function useAnimatedNumber(target: number, duration = 420): number {
+  const { settings } = useApp();
   const [value, setValue] = useState(target);
   const valueRef = useRef(target);
   const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (settings.reduceMotion) {
+      valueRef.current = target;
+      setValue(target);
+      return undefined;
+    }
     const from = valueRef.current;
     if (from === target) return;
     const start = Date.now();
@@ -25,7 +32,7 @@ export function useAnimatedNumber(target: number, duration = 420): number {
     return () => {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     };
-  }, [target, duration]);
+  }, [target, duration, settings.reduceMotion]);
 
   return value;
 }

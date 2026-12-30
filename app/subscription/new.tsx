@@ -1,5 +1,5 @@
-import { SubscriptionFormScreen } from '@/components/screens/SubscriptionFormScreen';
+import { AddSubscriptionSheet } from '@/components/screens/AddSubscriptionSheet';
 
 export default function NewSubscriptionRoute() {
-  return <SubscriptionFormScreen />;
+  return <AddSubscriptionSheet />;
 }

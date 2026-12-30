@@ -19,6 +19,24 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     brands: ['chatgpt', 'claude', 'gemini', 'copilot', 'amazon-prime', 'spotify'],
   },
   {
+    key: 'currency',
+    title: 'Pick your currency',
+    body: 'Glimbo detected your device region and currency. You can change both later in Settings.',
+    brands: [],
+  },
+  {
+    key: 'notifications',
+    title: 'Stay ahead of renewals',
+    body: 'Enable local notifications and choose how many days before a renewal Glimbo reminds you.',
+    brands: [],
+  },
+  {
+    key: 'appLock',
+    title: 'Keep your data private',
+    body: 'Protect Glimbo with Face ID, Touch ID, or your device passcode. Local data stays on this device.',
+    brands: [],
+  },
+  {
     key: 'renewals',
     title: 'Never miss a renewal',
     body: 'Sync renewal dates to your calendar, get local reminders, and keep all data on this device.',

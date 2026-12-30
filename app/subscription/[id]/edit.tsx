@@ -1,5 +1,6 @@
-import { SubscriptionFormScreen } from '@/components/screens/SubscriptionFormScreen';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
 export default function EditSubscriptionRoute() {
-  return <SubscriptionFormScreen />;
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Redirect href={`/subscription/${id}`} />;
 }

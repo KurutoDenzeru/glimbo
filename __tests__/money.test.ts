@@ -11,6 +11,8 @@ describe('parseAmountToCents', () => {
   it('parses plain and symbol-prefixed amounts', () => {
     expect(parseAmountToCents('15.99')).toBe(1599);
     expect(parseAmountToCents('$1,200.5')).toBe(120050);
+    expect(parseAmountToCents('₱1,200.50')).toBe(120050);
+    expect(parseAmountToCents('₹ 499')).toBe(49900);
     expect(parseAmountToCents(' 12 ')).toBe(1200);
   });
 

@@ -1,16 +1,90 @@
-import { desc, eq } from 'drizzle-orm';
 import { getDb } from './client';
-import {
-  priceHistory,
-  settings,
-  subscriptions,
-  type NewSubscription,
-  type PriceHistoryEntry,
-  type Subscription,
+import type {
+  NewSubscription,
+  PriceHistoryEntry,
+  SettingRow,
+  Subscription,
 } from './schema';
 
+interface SubscriptionRow {
+  id: number;
+  name: string;
+  amount_cents: number;
+  currency: string;
+  billing_cycle: Subscription['billingCycle'];
+  next_renewal_date: string;
+  category: string;
+  plan: string | null;
+  brand_id: string | null;
+  brand_image: string | null;
+  brand_color: string | null;
+  notes: string | null;
+  status: Subscription['status'];
+  calendar_event_id: string | null;
+  reminder_mode: Subscription['reminderMode'];
+  created_at: string;
+}
+
+interface PriceHistoryRow {
+  id: number;
+  subscription_id: number;
+  amount_cents: number;
+  effective_date: string;
+}
+
+const COLUMN_BY_FIELD: Record<keyof NewSubscription, string> = {
+  name: 'name',
+  amountCents: 'amount_cents',
+  currency: 'currency',
+  billingCycle: 'billing_cycle',
+  nextRenewalDate: 'next_renewal_date',
+  category: 'category',
+  plan: 'plan',
+  brandId: 'brand_id',
+  brandImage: 'brand_image',
+  brandColor: 'brand_color',
+  notes: 'notes',
+  status: 'status',
+  calendarEventId: 'calendar_event_id',
+  reminderMode: 'reminder_mode',
+  createdAt: 'created_at',
+};
+
+function mapSubscription(row: SubscriptionRow): Subscription {
+  return {
+    id: row.id,
+    name: row.name,
+    amountCents: row.amount_cents,
+    currency: row.currency,
+    billingCycle: row.billing_cycle,
+    nextRenewalDate: row.next_renewal_date,
+    category: row.category,
+    plan: row.plan,
+    brandId: row.brand_id,
+    brandImage: row.brand_image,
+    brandColor: row.brand_color,
+    notes: row.notes,
+    status: row.status,
+    calendarEventId: row.calendar_event_id,
+    reminderMode: row.reminder_mode,
+    createdAt: row.created_at,
+  };
+}
+
+function mapPriceHistory(row: PriceHistoryRow): PriceHistoryEntry {
+  return {
+    id: row.id,
+    subscriptionId: row.subscription_id,
+    amountCents: row.amount_cents,
+    effectiveDate: row.effective_date,
+  };
+}
+
 export function listSubscriptions(): Subscription[] {
-  return getDb().select().from(subscriptions).orderBy(subscriptions.nextRenewalDate).all();
+  const rows = getDb().getAllSync<SubscriptionRow>(
+    'SELECT * FROM subscriptions ORDER BY next_renewal_date ASC',
+  );
+  return rows.map(mapSubscription);
 }
 
 export function listActiveSubscriptions(): Subscription[] {
@@ -18,51 +92,97 @@ export function listActiveSubscriptions(): Subscription[] {
 }
 
 export function getSubscription(id: number): Subscription | undefined {
-  return getDb().select().from(subscriptions).where(eq(subscriptions.id, id)).get();
+  const row = getDb().getFirstSync<SubscriptionRow>(
+    'SELECT * FROM subscriptions WHERE id = ?',
+    [id],
+  );
+  return row ? mapSubscription(row) : undefined;
 }
 
 export function createSubscription(input: NewSubscription): number {
-  const row = getDb().insert(subscriptions).values(input).returning({ id: subscriptions.id }).get();
-  return row.id;
+  const db = getDb();
+  db.runSync(
+    `INSERT INTO subscriptions (
+      name, amount_cents, currency, billing_cycle, next_renewal_date, category,
+      plan, brand_id, brand_image, brand_color, notes, status, calendar_event_id,
+      reminder_mode, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      input.name,
+      input.amountCents,
+      input.currency,
+      input.billingCycle,
+      input.nextRenewalDate,
+      input.category,
+      input.plan ?? null,
+      input.brandId ?? null,
+      input.brandImage ?? null,
+      input.brandColor ?? null,
+      input.notes ?? null,
+      input.status ?? 'active',
+      input.calendarEventId ?? null,
+      input.reminderMode,
+      input.createdAt,
+    ],
+  );
+  const row = db.getFirstSync<{ id: number }>('SELECT last_insert_rowid() AS id');
+  return row?.id ?? 0;
 }
 
 export function updateSubscription(id: number, patch: Partial<NewSubscription>): void {
-  getDb().update(subscriptions).set(patch).where(eq(subscriptions.id, id)).run();
+  const entries = (Object.entries(patch) as [keyof NewSubscription, unknown][]).filter(
+    ([key, value]) => value !== undefined && COLUMN_BY_FIELD[key],
+  );
+  if (entries.length === 0) return;
+  const assignments = entries.map(([key]) => `${COLUMN_BY_FIELD[key]} = ?`).join(', ');
+  const values = entries.map(([, value]) => value as string | number | null);
+  getDb().runSync(`UPDATE subscriptions SET ${assignments} WHERE id = ?`, [...values, id]);
 }
 
 export function deleteSubscription(id: number): void {
-  getDb().delete(priceHistory).where(eq(priceHistory.subscriptionId, id)).run();
-  getDb().delete(subscriptions).where(eq(subscriptions.id, id)).run();
+  const db = getDb();
+  db.withTransactionSync(() => {
+    db.runSync('DELETE FROM price_history WHERE subscription_id = ?', [id]);
+    db.runSync('DELETE FROM subscriptions WHERE id = ?', [id]);
+  });
 }
 
 export function listPriceHistory(subscriptionId: number): PriceHistoryEntry[] {
-  return getDb()
-    .select()
-    .from(priceHistory)
-    .where(eq(priceHistory.subscriptionId, subscriptionId))
-    .orderBy(desc(priceHistory.effectiveDate), desc(priceHistory.id))
-    .all();
+  const rows = getDb().getAllSync<PriceHistoryRow>(
+    'SELECT * FROM price_history WHERE subscription_id = ? ORDER BY effective_date DESC, id DESC',
+    [subscriptionId],
+  );
+  return rows.map(mapPriceHistory);
 }
 
-export function addPriceHistory(subscriptionId: number, amountCents: number, effectiveDate: string): void {
-  getDb().insert(priceHistory).values({ subscriptionId, amountCents, effectiveDate }).run();
+export function addPriceHistory(
+  subscriptionId: number,
+  amountCents: number,
+  effectiveDate: string,
+): void {
+  getDb().runSync(
+    'INSERT INTO price_history (subscription_id, amount_cents, effective_date) VALUES (?, ?, ?)',
+    [subscriptionId, amountCents, effectiveDate],
+  );
 }
 
 export function getSettings(): Record<string, string> {
-  const rows = getDb().select().from(settings).all();
+  const rows = getDb().getAllSync<SettingRow>('SELECT key, value FROM settings');
   return Object.fromEntries(rows.map((row) => [row.key, row.value]));
 }
 
 export function setSetting(key: string, value: string): void {
-  getDb()
-    .insert(settings)
-    .values({ key, value })
-    .onConflictDoUpdate({ target: settings.key, set: { value } })
-    .run();
+  getDb().runSync(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    [key, value],
+  );
 }
 
 export function listAllPriceHistory(): PriceHistoryEntry[] {
-  return getDb().select().from(priceHistory).orderBy(priceHistory.id).all();
+  const rows = getDb().getAllSync<PriceHistoryRow>(
+    'SELECT * FROM price_history ORDER BY id ASC',
+  );
+  return rows.map(mapPriceHistory);
 }
 
 export function replaceAllData(data: {
@@ -70,26 +190,55 @@ export function replaceAllData(data: {
   priceHistory: PriceHistoryEntry[];
   settings: Record<string, string>;
 }): void {
-  getDb().transaction((tx) => {
-    tx.delete(priceHistory).run();
-    tx.delete(subscriptions).run();
-    tx.delete(settings).run();
+  const db = getDb();
+  db.withTransactionSync(() => {
+    db.runSync('DELETE FROM price_history');
+    db.runSync('DELETE FROM subscriptions');
+    db.runSync('DELETE FROM settings');
     for (const row of data.subscriptions) {
-      tx.insert(subscriptions).values(row).run();
+      db.runSync(
+        `INSERT INTO subscriptions (
+          id, name, amount_cents, currency, billing_cycle, next_renewal_date, category,
+          plan, brand_id, brand_image, brand_color, notes, status, calendar_event_id,
+          reminder_mode, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          row.id,
+          row.name,
+          row.amountCents,
+          row.currency,
+          row.billingCycle,
+          row.nextRenewalDate,
+          row.category,
+          row.plan,
+          row.brandId,
+          row.brandImage,
+          row.brandColor,
+          row.notes,
+          row.status,
+          row.calendarEventId,
+          row.reminderMode,
+          row.createdAt,
+        ],
+      );
     }
     for (const row of data.priceHistory) {
-      tx.insert(priceHistory).values(row).run();
+      db.runSync(
+        'INSERT INTO price_history (id, subscription_id, amount_cents, effective_date) VALUES (?, ?, ?, ?)',
+        [row.id, row.subscriptionId, row.amountCents, row.effectiveDate],
+      );
     }
     for (const [key, value] of Object.entries(data.settings)) {
-      tx.insert(settings).values({ key, value }).run();
+      db.runSync('INSERT INTO settings (key, value) VALUES (?, ?)', [key, value]);
     }
   });
 }
 
 export function clearAllData(): void {
-  getDb().transaction((tx) => {
-    tx.delete(priceHistory).run();
-    tx.delete(subscriptions).run();
-    tx.delete(settings).run();
+  const db = getDb();
+  db.withTransactionSync(() => {
+    db.runSync('DELETE FROM price_history');
+    db.runSync('DELETE FROM subscriptions');
+    db.runSync('DELETE FROM settings');
   });
 }

@@ -35,11 +35,7 @@ bunx expo start
 
 Press `i` for iOS, `a` for Android, or `w` for web.
 
-5. After changing `db/schema.ts`, generate a migration.
-
-```bash
-bun run db:generate
-```
+5. After changing `db/schema.ts`, update the schema SQL in `db/client.ts`.
 
 ## Commit Convention
 
@@ -82,8 +78,7 @@ https://www.conventionalcommits.org/ or check out the
 - Small, reviewable diffs win over sweeping rewrites.
 - Never force push. Never delete branches without confirmation.
 - Never add GitHub Actions workflows under `.github/workflows`.
-- Commit generated Drizzle migrations in `drizzle/`. Never hand-edit them.
-- `bun run db:generate` runs drizzle-kit and bundles SQL with esbuild. Do not import `.sql` files directly.
+- Keep schema SQL in `db/client.ts` in sync with `db/schema.ts`.
 - Keep `bun.lock` committed.
 
 ## Testing

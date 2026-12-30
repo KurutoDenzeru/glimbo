@@ -5,7 +5,7 @@ import { RenewalCalendar } from '@/components/RenewalCalendar';
 import { StickyHeader } from '@/components/StickyHeader';
 import { UpcomingList } from '@/components/UpcomingList';
 import type { Subscription } from '@/db/schema';
-import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
+import { monthOf, monthSummary, monthTitle, type MonthCursor } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
 import type { AppSettings } from '@/lib/settings';
 import { useAnimatedNumber } from '@/lib/use-animated-number';
@@ -19,6 +19,9 @@ interface SubscriptionOverviewProps {
   today: string;
   onOpen: (id: number) => void;
   onMove?: (id: number, dateISO: string) => void;
+  onAddAtDate?: (dateISO: string) => void;
+  onOpenDay?: (dateISO: string) => void;
+  onSummary?: (cursor: MonthCursor) => void;
   onSettings: () => void;
   onAdd: () => void;
   showCancelled?: boolean;
@@ -33,6 +36,9 @@ export function SubscriptionOverview({
   today,
   onOpen,
   onMove,
+  onAddAtDate,
+  onOpenDay,
+  onSummary,
   onSettings,
   onAdd,
   showCancelled = false,
@@ -41,7 +47,10 @@ export function SubscriptionOverview({
 }: SubscriptionOverviewProps) {
   const colors = useWebColors();
   const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
+  const [scrolled, setScrolled] = useState(false);
   const styles = createStyles(colors);
+  const month = monthTitle(cursor);
+  const headerTitle = scrolled ? `${month.month} ${month.year}` : title;
   const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
   const summary = monthSummary(inCurrency, today, cursor);
   const animatedAmount = useAnimatedNumber(summary.amountCents);
@@ -51,27 +60,40 @@ export function SubscriptionOverview({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <StickyHeader title={title} onSettings={onSettings} onAdd={onAdd} />
-      <View style={styles.fixed}>
-        <View style={styles.hero}>
-          <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
-            {formatMoney(animatedAmount, settings.currency)}
-          </Text>
-          <Text style={styles.caption}>{summary.label}</Text>
-        </View>
+      <StickyHeader title={headerTitle} onSettings={onSettings} onAdd={onAdd} />
 
-        <RenewalCalendar
-          subscriptions={subscriptions}
-          today={today}
-          cursor={cursor}
-          onChangeCursor={setCursor}
-          onOpen={onOpen}
-          onMove={onMove}
-        />
-      </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.scrollContent}
+        scrollEventThrottle={16}
+        onScroll={(event) => setScrolled(event.nativeEvent.contentOffset.y > 12)}
+      >
         <View style={styles.inner}>
+          <View style={styles.heroCalendar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open month summary"
+              onPress={() => onSummary?.(cursor)}
+              style={({ pressed }) => [styles.hero, pressed && styles.pressed]}
+            >
+              <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
+                {formatMoney(animatedAmount, settings.currency)}
+              </Text>
+              <Text style={styles.caption}>{summary.label}</Text>
+            </Pressable>
+
+            <RenewalCalendar
+              subscriptions={subscriptions}
+              today={today}
+              cursor={cursor}
+              onChangeCursor={setCursor}
+              onOpen={onOpen}
+              onMove={onMove}
+              onAddAtDate={onAddAtDate}
+              onOpenDay={onOpenDay}
+            />
+          </View>
+
           {subscriptions.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>Start with one subscription</Text>
@@ -96,6 +118,7 @@ export function SubscriptionOverview({
               onOpen={onOpen}
               showSort={showSort}
               limit={limit}
+              month={cursor}
             />
           )}
         </View>
@@ -106,17 +129,9 @@ export function SubscriptionOverview({
 
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
-    fixed: {
-      width: '100%',
-      maxWidth: 560,
-      alignSelf: 'center',
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 10,
-      gap: 18,
-    },
     scrollContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
     inner: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 22 },
+    heroCalendar: { width: '100%', gap: 18 },
     hero: { alignItems: 'center', gap: 2, paddingTop: 2 },
     amount: {
       color: colors.ink,

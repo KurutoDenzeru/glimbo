@@ -1,9 +1,11 @@
-import { Host, Icon, Row, Text } from '@expo/ui/jetpack-compose';
+import { Host, Icon, Row } from '@expo/ui/jetpack-compose';
+import { AppText as Text } from '@/components/native/AppText.android';
 import { useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/lib/app-context';
+import { colorsFor } from '@/lib/theme';
 
 export interface AndroidPalette {
   background: string;
@@ -138,9 +140,66 @@ const DARK_OVERRIDES = {
   scrim: '#000000FF',
 } as const;
 
+const LIGHT_HC_OVERRIDES = {
+  ...LIGHT_OVERRIDES,
+  primary: '#000000FF',
+  onPrimary: '#FFFFFFFF',
+  primaryContainer: '#E5E5E5FF',
+  onPrimaryContainer: '#000000FF',
+  secondary: '#000000FF',
+  onSecondary: '#FFFFFFFF',
+  secondaryContainer: '#E5E5E5FF',
+  onSecondaryContainer: '#000000FF',
+  tertiary: '#000000FF',
+  onTertiary: '#FFFFFFFF',
+  tertiaryContainer: '#E5E5E5FF',
+  onTertiaryContainer: '#000000FF',
+  background: '#FFFFFFFF',
+  onBackground: '#000000FF',
+  surface: '#FFFFFFFF',
+  onSurface: '#000000FF',
+  surfaceVariant: '#F2F2F2FF',
+  onSurfaceVariant: '#3D3D3DFF',
+  outline: '#000000FF',
+  outlineVariant: '#6B6B6BFF',
+  surfaceContainer: '#FFFFFFFF',
+  surfaceContainerHigh: '#FFFFFFFF',
+  surfaceContainerHighest: '#F2F2F2FF',
+} as const;
+
+const DARK_HC_OVERRIDES = {
+  ...DARK_OVERRIDES,
+  primary: '#FFFFFFFF',
+  onPrimary: '#000000FF',
+  primaryContainer: '#2A2A2AFF',
+  onPrimaryContainer: '#FFFFFFFF',
+  secondary: '#FFFFFFFF',
+  onSecondary: '#000000FF',
+  secondaryContainer: '#2A2A2AFF',
+  onSecondaryContainer: '#FFFFFFFF',
+  tertiary: '#FFFFFFFF',
+  onTertiary: '#000000FF',
+  tertiaryContainer: '#2A2A2AFF',
+  onTertiaryContainer: '#FFFFFFFF',
+  background: '#000000FF',
+  onBackground: '#FFFFFFFF',
+  surface: '#000000FF',
+  onSurface: '#FFFFFFFF',
+  surfaceVariant: '#1A1A1AFF',
+  onSurfaceVariant: '#D6D6D6FF',
+  outline: '#9A9A9AFF',
+  outlineVariant: '#9A9A9AFF',
+  surfaceBright: '#1A1A1AFF',
+  surfaceDim: '#000000FF',
+  surfaceContainer: '#000000FF',
+  surfaceContainerHigh: '#000000FF',
+  surfaceContainerHighest: '#1A1A1AFF',
+  surfaceContainerLowest: '#000000FF',
+} as const;
+
 export function useAndroidPalette(): AndroidPalette {
-  const { scheme } = useApp();
-  return scheme === 'dark' ? DARK : LIGHT;
+  const { scheme, settings } = useApp();
+  return colorsFor(scheme, settings.highContrast);
 }
 
 export function AndroidSectionHeader({
@@ -169,8 +228,11 @@ export function AndroidHost({
   children: ReactNode;
   forceTopInset?: boolean;
 }) {
-  const { scheme } = useApp();
-  const palette = scheme === 'dark' ? DARK : LIGHT;
+  const { scheme, settings } = useApp();
+  const palette = colorsFor(scheme, settings.highContrast);
+  const overrides = scheme === 'dark'
+    ? (settings.highContrast ? DARK_HC_OVERRIDES : DARK_OVERRIDES)
+    : (settings.highContrast ? LIGHT_HC_OVERRIDES : LIGHT_OVERRIDES);
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const inTabs = forceTopInset || segments[0] === '(tabs)';
@@ -184,11 +246,12 @@ export function AndroidHost({
       }}
     >
       <Host
-        key={scheme}
+        key={`${scheme}-${settings.highContrast ? 'hc' : 'std'}`}
         style={{ flex: 1 }}
         colorScheme={scheme}
         seedColor={palette.accent}
-        colorOverrides={scheme === 'dark' ? DARK_OVERRIDES : LIGHT_OVERRIDES}
+        contrastLevel={settings.highContrast ? 1 : 0}
+        colorOverrides={overrides}
       >
         {children}
       </Host>

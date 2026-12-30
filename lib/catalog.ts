@@ -22,6 +22,12 @@ export const CATEGORIES: readonly SubscriptionCategory[] = [
   { id: 'fitness', label: 'Fitness', icon: 'dumbbell', color: '#EA580C', darkColor: '#FB923C' },
   { id: 'news', label: 'News', icon: 'newspaper-variant-outline', color: '#475569', darkColor: '#94A3B8' },
   { id: 'utilities', label: 'Utilities', icon: 'shield-check-outline', color: '#0D9488', darkColor: '#2DD4BF' },
+  { id: 'gaming', label: 'Gaming', icon: 'gamepad-variant-outline', color: '#7C3AED', darkColor: '#C4B5FD' },
+  { id: 'reading', label: 'Reading', icon: 'book-open-variant', color: '#B45309', darkColor: '#FCD34D' },
+  { id: 'wellness', label: 'Wellness', icon: 'meditation', color: '#0F766E', darkColor: '#5EEAD4' },
+  { id: 'learning', label: 'Learning', icon: 'school-outline', color: '#1D4ED8', darkColor: '#93C5FD' },
+  { id: 'delivery', label: 'Delivery', icon: 'truck-outline', color: '#C2410C', darkColor: '#FDBA74' },
+  { id: 'travel', label: 'Travel', icon: 'airplane', color: '#0369A1', darkColor: '#7DD3FC' },
   { id: 'other', label: 'Other', icon: 'tag-outline', color: '#64748B', darkColor: '#94A3B8' },
 ] as const;
 
@@ -39,6 +45,12 @@ const CATEGORY_ALIASES: Record<string, string> = {
   Cloud: 'Cloud',
   AI: 'AI',
   Music: 'Music',
+  Gaming: 'Gaming',
+  Reading: 'Reading',
+  Wellness: 'Wellness',
+  Learning: 'Learning',
+  Delivery: 'Delivery',
+  Travel: 'Travel',
   Other: 'Other',
 };
 
@@ -125,6 +137,25 @@ export const BRANDS: readonly BrandPreset[] = [
   { id: 'nordvpn', name: 'NordVPN', category: 'Utilities', color: '#4687FF' },
   { id: 'expressvpn', name: 'ExpressVPN', category: 'Utilities', color: '#DA3940' },
   { id: 'surfshark', name: 'Surfshark', category: 'Utilities', color: '#1EBFBF' },
+
+  { id: 'game-pass', name: 'Xbox Game Pass', category: 'Gaming', color: '#107C10', aliases: ['Game Pass'] },
+  { id: 'ps-plus', name: 'PlayStation', category: 'Gaming', color: '#003791', aliases: ['PS Plus', 'PlayStation Plus'] },
+  { id: 'nintendo-online', name: 'Nintendo Switch Online', category: 'Gaming', color: '#E60012', aliases: ['Nintendo Online'] },
+
+  { id: 'kindle-unlimited', name: 'Kindle Unlimited', category: 'Reading', color: '#232F3E' },
+  { id: 'audible-reading', name: 'Audible', category: 'Reading', color: '#F8991C' },
+
+  { id: 'calm', name: 'Calm', category: 'Wellness', color: '#2A7DE1' },
+  { id: 'headspace', name: 'Headspace', category: 'Wellness', color: '#F47D31' },
+
+  { id: 'coursera', name: 'Coursera', category: 'Learning', color: '#0056D2', aliases: ['Coursera Plus'] },
+  { id: 'duolingo', name: 'Duolingo Super', category: 'Learning', color: '#58CC02', aliases: ['Duolingo'] },
+
+  { id: 'uber-one', name: 'Uber One', category: 'Delivery', color: '#000000', aliases: ['Uber Eats'] },
+  { id: 'instacart-delivery', name: 'Instacart+', category: 'Delivery', color: '#43B02A' },
+
+  { id: 'airbnb', name: 'Airbnb', category: 'Travel', color: '#FF385C' },
+  { id: 'tripit', name: 'TripIt', category: 'Travel', color: '#00A1E4', aliases: ['TripIt Pro'] },
 ] as const;
 
 function normalize(value: string): string {

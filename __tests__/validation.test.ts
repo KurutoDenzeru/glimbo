@@ -47,7 +47,12 @@ describe('settings parsing', () => {
   it('parses stored values and clamps invalid ranges', () => {
     const settings = parseSettings({
       appearance: 'dark',
+      dyslexic_font: '1',
+      font_size: 'large',
+      high_contrast: '1',
+      reduce_motion: '1',
       currency: 'EUR',
+      time_format: '24h',
       reminder_days: '99',
       reminder_time: '07:30',
       calendar_id: 'cal-1',
@@ -56,7 +61,12 @@ describe('settings parsing', () => {
     });
     expect(settings).toEqual({
       appearance: 'dark',
+      dyslexicFont: true,
+      fontSize: 'large',
+      highContrast: true,
+      reduceMotion: true,
       currency: 'EUR',
+      timeFormat: '24h',
       reminderDays: 30,
       reminderHour: 7,
       reminderMinute: 30,
@@ -70,10 +80,31 @@ describe('settings parsing', () => {
     expect(settingsToRows({ reminderHour: 8, reminderMinute: 5 })).toEqual({
       reminder_time: '08:05',
     });
-    expect(settingsToRows({ appLock: true, currency: 'GBP', onboardingComplete: true })).toEqual({
+    expect(
+      settingsToRows({
+        appLock: true,
+        currency: 'GBP',
+        timeFormat: '24h',
+        onboardingComplete: true,
+      }),
+    ).toEqual({
       app_lock: '1',
       currency: 'GBP',
+      time_format: '24h',
       onboarding_complete: '1',
+    });
+    expect(
+      settingsToRows({
+        dyslexicFont: true,
+        fontSize: 'small',
+        highContrast: true,
+        reduceMotion: true,
+      }),
+    ).toEqual({
+      dyslexic_font: '1',
+      font_size: 'small',
+      high_contrast: '1',
+      reduce_motion: '1',
     });
   });
 });

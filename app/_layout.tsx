@@ -1,21 +1,41 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Ionicons } from '@expo/vector-icons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useFonts } from 'expo-font';
+import * as Font from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { FoldableHinge } from '@/components/FoldableHinge';
 import { OnboardingScreen } from '@/components/screens/OnboardingScreen';
 import { WebShell } from '@/components/WebShell';
 import { AppProvider, useApp } from '@/lib/app-context';
-import { darkColors, lightColors, radius, spacing } from '@/lib/theme';
+import { colorsFor, radius, spacing } from '@/lib/theme';
+import { fontSizeScale } from '@/lib/validation';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 400, fade: true });
+
+const APP_FONTS = {
+  ...Ionicons.font,
+  ...MaterialCommunityIcons.font,
+  'FontAwesome6Free-Regular': FontAwesome6.font['FontAwesome6Free-Regular'],
+  'FontAwesome6Free-Solid': FontAwesome6.font['FontAwesome6Free-Solid'],
+  'FontAwesome6Brands-Regular': FontAwesome6.font['FontAwesome6Brands-Regular'],
+  'OpenDyslexic-Regular': require('../assets/fonts/OpenDyslexic-Regular.otf'),
+  'OpenDyslexic-Bold': require('../assets/fonts/OpenDyslexic-Bold.otf'),
+};
+
+let appFontsPromise: Promise<void> | null = null;
+
+function loadAppFonts(): Promise<void> {
+  appFontsPromise ??= Font.loadAsync(APP_FONTS);
+  return appFontsPromise;
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -27,8 +47,8 @@ Notifications.setNotificationHandler({
 });
 
 function LockScreen() {
-  const { scheme, unlock } = useApp();
-  const colors = scheme === 'dark' ? darkColors : lightColors;
+  const { scheme, settings, unlock } = useApp();
+  const colors = colorsFor(scheme, settings.highContrast);
   return (
     <View style={[styles.center, { backgroundColor: colors.background }]}>
       <Text style={[styles.lockTitle, { color: colors.ink }]}>Glimbo</Text>
@@ -48,12 +68,39 @@ function LockScreen() {
 }
 
 function RootNavigator() {
-  const { ready, error, scheme, locked, onboardingVisible } = useApp();
-  const colors = scheme === 'dark' ? darkColors : lightColors;
+  const { ready, error, scheme, settings, locked, onboardingVisible } = useApp();
+  const colors = colorsFor(scheme, settings.highContrast);
 
   useEffect(() => {
     if (ready || error) SplashScreen.hideAsync().catch(() => {});
   }, [ready, error]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, [colors.background]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+    const scale = fontSizeScale(settings.fontSize);
+    document.body.style.setProperty('zoom', scale === 1 ? '' : String(scale));
+    const styleId = 'glimbo-dyslexic-font';
+    let style = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (settings.dyslexicFont) {
+      if (!style) {
+        style = document.createElement('style');
+        style.id = styleId;
+        document.head.appendChild(style);
+      }
+      style.textContent =
+        '[dir="auto"]:not([style*="font-family"]), input, textarea { font-family: "OpenDyslexic-Regular", "OpenDyslexic", "Comic Sans MS", sans-serif !important; }';
+    } else if (style) {
+      style.remove();
+    }
+    return () => {
+      document.body.style.setProperty('zoom', '');
+    };
+  }, [settings.fontSize, settings.dyslexicFont]);
 
   if (error) {
     return (
@@ -73,7 +120,7 @@ function RootNavigator() {
   }
 
   const statusBar = (
-    <StatusBar key={scheme} style={scheme === 'dark' ? 'light' : 'dark'} />
+    <StatusBar key={scheme} style={scheme === 'dark' ? 'light' : 'dark'} animated />
   );
 
   if (onboardingVisible) {
@@ -108,49 +155,87 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="settings/index" options={{ title: 'Settings', headerShown: false }} />
       <Stack.Screen
-        name="settings"
+        name="settings/[section]"
         options={{
           title: 'Settings',
-          presentation: 'formSheet',
           headerShown: false,
-          sheetAllowedDetents: [1.0],
-          sheetGrabberVisible: false,
-          sheetCornerRadius: 28,
-          sheetExpandsWhenScrolledToEdge: false,
+          animation: 'slide_from_right',
         }}
       />
       <Stack.Screen
         name="subscription/new"
+        options={{ title: 'Add subscription', headerShown: false, animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="subscription/[id]/index"
+        options={{ title: 'Subscription', headerShown: false }}
+      />
+      <Stack.Screen name="subscription/[id]/edit" options={{ title: 'Edit subscription' }} />
+      <Stack.Screen
+        name="licenses/index"
         options={{
-          title: 'Add subscription',
-          presentation: 'formSheet',
-          headerShown: false,
-          sheetAllowedDetents: [1.0],
-          sheetGrabberVisible: false,
-          sheetCornerRadius: 28,
-          sheetExpandsWhenScrolledToEdge: false,
+          title: 'Open source licenses',
+          headerShown: Platform.OS !== 'web',
+          animation: 'slide_from_right',
         }}
       />
-      <Stack.Screen name="subscription/[id]/index" options={{ title: 'Subscription' }} />
-      <Stack.Screen name="subscription/[id]/edit" options={{ title: 'Edit subscription' }} />
+      <Stack.Screen
+        name="licenses/[name]"
+        options={{
+          title: 'License notice',
+          headerShown: Platform.OS !== 'web',
+          animation: 'slide_from_right',
+        }}
+      />
+      <Stack.Screen
+        name="month-summary"
+        options={{ title: 'Month summary', headerShown: false }}
+      />
+      <Stack.Screen
+        name="day/[date]"
+        options={{ title: 'Day renewals', headerShown: false }}
+      />
+      <Stack.Screen
+        name="privacy"
+        options={{
+          title: 'Privacy policy',
+          headerShown: Platform.OS !== 'web',
+          animation: 'slide_from_right',
+        }}
+      />
     </Stack>
   );
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       {statusBar}
       {Platform.OS === 'web' ? <WebShell>{stack}</WebShell> : stack}
-    </>
+      <FoldableHinge />
+    </View>
   );
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    ...Ionicons.font,
-    ...MaterialCommunityIcons.font,
-    ...FontAwesome6.font,
-  });
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+  const [fontError, setFontError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadAppFonts()
+      .then(() => {
+        if (active) setFontsLoaded(true);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setFontError(cause instanceof Error ? cause : new Error('Could not load fonts.'));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (!fontsLoaded && !fontError) return null;
 

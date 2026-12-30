@@ -1,6 +1,11 @@
 import { Alert, Platform } from 'react-native';
 
-export function confirmAction(title: string, message: string, onConfirm: () => void): void {
+export function confirmAction(
+  title: string,
+  message: string,
+  onConfirm: () => void,
+  confirmLabel: string = 'Confirm',
+): void {
   if (Platform.OS === 'web') {
     const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
       ? window.confirm(`${title}\n\n${message}`)
@@ -10,6 +15,6 @@ export function confirmAction(title: string, message: string, onConfirm: () => v
   }
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Confirm', style: 'destructive', onPress: onConfirm },
+    { text: confirmLabel, style: 'destructive', onPress: onConfirm },
   ]);
 }

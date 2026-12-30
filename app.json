@@ -3,16 +3,31 @@
     "name": "Glimbo",
     "slug": "glimbo",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "runtimeVersion": "1.0.0",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "glimbo",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.glimbo.app",
-      "supportsTablet": false
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Glimbo connects to the Metro dev server while debugging.",
+        "NSBonjourServices": [
+          "_expo._tcp",
+          "_metro._tcp"
+        ],
+        "UIBackgroundModes": [
+          "fetch",
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "package": "com.glimbo.app",
+      "permissions": [
+        "ACCESS_LOCAL_NETWORK"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0E7C66",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -56,9 +71,42 @@
           "imageWidth": 140,
           "resizeMode": "contain",
           "dark": {
-            "backgroundColor": "#0B0B0C",
-            "image": "./assets/images/splash-icon-dark.png"
+            "backgroundColor": "#F6F6F4",
+            "image": "./assets/images/splash-icon.png"
           }
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "RenewalWidget",
+              "displayName": "Glimbo Renewals",
+              "description": "Monthly total and next renewal at a glance.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"]
+              },
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2
+              }
+            }
+          ]
+        }
+      ],
+      [
+        "expo-status-bar",
+        {
+          "hidden": false,
+          "style": "dark"
         }
       ],
       "expo-font",

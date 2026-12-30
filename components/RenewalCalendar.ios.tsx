@@ -1,34 +1,46 @@
 import {
+  Button,
   HStack,
   Image,
   RNHostView,
   Spacer,
-  Text,
   VStack,
   ZStack,
 } from '@expo/ui/swift-ui';
+import { AppText as Text } from '@/components/native/AppText.ios';
 import {
   Animation,
   animation,
   background,
+  buttonBorderShape,
+  buttonStyle,
+  clipped,
+  controlSize,
+  fixedSize,
   font,
   foregroundStyle,
   frame,
+  glassEffect,
   offset,
+  onGeometryChange,
+  onTapGesture,
   opacity,
+  overlay,
   padding,
-  rotation3DEffect,
   shadow,
   shapes,
   strokeBorder,
   zIndex,
 } from '@expo/ui/swift-ui/modifiers';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import { useIosPalette, type IosPalette } from '@/components/native/ios';
+import { useApp } from '@/lib/app-context';
+import { tapHaptic } from '@/lib/haptics';
 import type { Subscription } from '@/db/schema';
 import {
   buildMonthGrid,
+  monthOf,
   monthTitle,
   renewalsInMonth,
   shiftMonth,
@@ -37,7 +49,8 @@ import {
 } from '@/lib/calendar-view';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const FLIP_MS = 900;
 
 interface RenewalCalendarProps {
   subscriptions: Subscription[];
@@ -46,7 +59,11 @@ interface RenewalCalendarProps {
   onChangeCursor: (cursor: MonthCursor) => void;
   onOpen: (id: number) => void;
   onMove?: (id: number, dateISO: string) => void;
+  onAddAtDate?: (dateISO: string) => void;
+  onOpenDay?: (dateISO: string) => void;
 }
+
+type Phase = 'idle' | 'forward' | 'backward';
 
 export function RenewalCalendar({
   subscriptions,
@@ -55,8 +72,252 @@ export function RenewalCalendar({
   onChangeCursor,
   onOpen,
   onMove,
+  onAddAtDate,
+  onOpenDay,
 }: RenewalCalendarProps) {
   const palette = useIosPalette();
+  const { settings } = useApp();
+  const [page, setPage] = useState<MonthCursor>(cursor);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [target, setTarget] = useState<MonthCursor | null>(null);
+  const [peel, setPeel] = useState(0);
+  const [pageHeight, setPageHeight] = useState(0);
+  const busy = useRef(false);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => () => {
+    timers.current.forEach(clearTimeout);
+  }, []);
+
+  useEffect(() => {
+    if (phase === 'idle' && (page.month !== cursor.month || page.year !== cursor.year)) {
+      setPage(cursor);
+    }
+  }, [cursor, page, phase]);
+
+  function flipTo(next: MonthCursor) {
+    if (busy.current || phase !== 'idle') return;
+    const delta = (next.year - page.year) * 12 + (next.month - page.month);
+    if (delta === 0) return;
+    if (settings.reduceMotion) {
+      setPage(next);
+      onChangeCursor(next);
+      tapHaptic();
+      return;
+    }
+    busy.current = true;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    const forward = delta > 0;
+    const schedule = (fn: () => void, delay: number) => {
+      timers.current.push(setTimeout(fn, delay));
+    };
+
+    setTarget(next);
+    setPeel(0);
+    setPhase(forward ? 'forward' : 'backward');
+    schedule(() => setPeel(1), 20);
+    schedule(() => {
+      busy.current = false;
+      setPage(next);
+      onChangeCursor(next);
+      setTarget(null);
+      setPhase('idle');
+      setPeel(0);
+      tapHaptic();
+    }, FLIP_MS + 60);
+  }
+
+  function changeMonth(delta: number) {
+    flipTo(shiftMonth(page, delta));
+  }
+
+  function goToday() {
+    flipTo(monthOf(today));
+  }
+
+  const forward = phase === 'forward';
+  const backward = phase === 'backward';
+  const animating = forward || backward;
+  const underCursor = forward && target ? target : page;
+  const turningCursor = backward && target ? target : page;
+  const foldHeight = Math.max(240, pageHeight);
+  const peelHeight = foldHeight * (forward ? 1 - peel : peel);
+  const flapHeight =
+    Math.min(150, foldHeight * 0.36) * Math.max(0, Math.sin(Math.PI * peel));
+  const flapY = forward
+    ? peelHeight
+    : Math.max(0, foldHeight - peelHeight - flapHeight);
+
+  return (
+    <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
+      <HStack
+        spacing={0}
+        modifiers={[padding({ horizontal: 20 }), zIndex(2), offset({ y: 6 })]}
+      >
+        {RINGS.map((ring, index) => (
+          <Fragment key={ring}>
+            {index > 0 ? <Spacer /> : null}
+            <ZStack modifiers={[frame({ width: 12, height: 26 })]}>
+              <VStack
+                spacing={0}
+                modifiers={[
+                  frame({ width: 11, height: 11 }),
+                  background('#B9BEC3', shapes.circle()),
+                  strokeBorder({ content: '#7D8389', shape: 'circle' }),
+                  offset({ y: 7 }),
+                ]}
+              >
+                {null}
+              </VStack>
+              <VStack
+                spacing={0}
+                modifiers={[
+                  frame({ width: 7, height: 21 }),
+                  background('#C9CDD1', shapes.capsule()),
+                  strokeBorder({ content: '#7D8389', shape: 'capsule' }),
+                  shadow({ radius: 2, x: 0, y: 1, color: '#00000030' }),
+                  offset({ y: -2 }),
+                ]}
+              >
+                {null}
+              </VStack>
+              <VStack
+                spacing={0}
+                modifiers={[
+                  frame({ width: 2, height: 15 }),
+                  background('#FFFFFF', shapes.capsule()),
+                  opacity(0.85),
+                  offset({ x: -1, y: -4 }),
+                ]}
+              >
+                {null}
+              </VStack>
+            </ZStack>
+          </Fragment>
+        ))}
+      </HStack>
+
+      <ZStack alignment="top" modifiers={[frame({ maxWidth: 9999 })]}>
+        <VStack
+          spacing={0}
+          modifiers={[
+            frame({ maxWidth: 9999 }),
+            onGeometryChange((bounds) => setPageHeight(bounds.height)),
+            ...(animating ? [overlay({ color: '#00000030' })] : []),
+          ]}
+        >
+          <CalendarPage
+            cursor={underCursor}
+            subscriptions={subscriptions}
+            today={today}
+            palette={palette}
+            onOpen={onOpen}
+            onMove={onMove}
+            onAddAtDate={onAddAtDate}
+            onOpenDay={onOpenDay}
+            onPrev={animating ? () => {} : () => changeMonth(-1)}
+            onNext={animating ? () => {} : () => changeMonth(1)}
+            onToday={animating ? () => {} : goToday}
+          />
+        </VStack>
+
+        {animating ? (
+          <VStack
+            key={`turn-${phase}-${turningCursor.year}-${turningCursor.month}`}
+            spacing={0}
+            modifiers={[
+              frame({ maxWidth: 9999 }),
+              frame({ height: Math.max(0, peelHeight), alignment: forward ? 'top' : 'bottom' }),
+              clipped(true),
+              background(palette.surface, shapes.roundedRectangle({ cornerRadius: 24 })),
+              shadow({ radius: 14, x: 0, y: 8, color: '#00000030' }),
+              zIndex(3),
+              animation(Animation.linear({ duration: 0.76 }), peel),
+            ]}
+          >
+            <VStack
+              spacing={0}
+              modifiers={[
+                frame({ maxWidth: 9999 }),
+                fixedSize({ horizontal: false, vertical: true }),
+              ]}
+            >
+              <CalendarPage
+                cursor={turningCursor}
+                subscriptions={subscriptions}
+                today={today}
+                palette={palette}
+                onOpen={onOpen}
+                onMove={onMove}
+                onAddAtDate={onAddAtDate}
+                onOpenDay={onOpenDay}
+                onPrev={() => {}}
+                onNext={() => {}}
+                onToday={() => {}}
+              />
+            </VStack>
+          </VStack>
+        ) : null}
+        {animating ? (
+          <VStack
+            spacing={0}
+            modifiers={[
+              frame({ maxWidth: 9999 }),
+              frame({ height: Math.max(0, flapHeight) }),
+              background(
+                {
+                  type: 'linearGradient',
+                  colors: [
+                    palette.surfaceAlt,
+                    palette.surface,
+                    palette.surfaceAlt,
+                    palette.background,
+                  ],
+                  startPoint: { x: 0, y: 0 },
+                  endPoint: { x: 0, y: 1 },
+                },
+                shapes.roundedRectangle({ cornerRadius: 22 }),
+              ),
+              shadow({ radius: 10, x: 0, y: 5, color: '#00000030' }),
+              offset({ y: flapY }),
+              zIndex(4),
+              animation(Animation.linear({ duration: 0.76 }), peel),
+            ]}
+          >
+            {null}
+          </VStack>
+        ) : null}
+      </ZStack>
+    </VStack>
+  );
+}
+
+function CalendarPage({
+  cursor,
+  subscriptions,
+  today,
+  palette,
+  onOpen,
+  onMove,
+  onAddAtDate,
+  onOpenDay,
+  onPrev,
+  onNext,
+  onToday,
+}: {
+  cursor: MonthCursor;
+  subscriptions: Subscription[];
+  today: string;
+  palette: IosPalette;
+  onOpen: (id: number) => void;
+  onMove?: (id: number, dateISO: string) => void;
+  onAddAtDate?: (dateISO: string) => void;
+  onOpenDay?: (dateISO: string) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onToday: () => void;
+}) {
   const title = monthTitle(cursor);
   const days = buildMonthGrid(cursor, today);
   const renewals = renewalsInMonth(subscriptions, cursor);
@@ -64,175 +325,126 @@ export function RenewalCalendar({
     days.filter((_, index) => index % 7 === columnIndex),
   );
   const rows = columns[0]?.length ?? 0;
-
-  const [flipAngle, setFlipAngle] = useState(0);
-  const [phase, setPhase] = useState<'idle' | 'out' | 'in'>('idle');
-  const [pending, setPending] = useState<MonthCursor | null>(null);
-  const [direction, setDirection] = useState(1);
-
-  useEffect(() => {
-    if (phase === 'out' && pending) {
-      const timer = setTimeout(() => {
-        onChangeCursor(pending);
-        setPending(null);
-        setFlipAngle(direction > 0 ? 90 : -90);
-        setPhase('in');
-      }, 220);
-      return () => clearTimeout(timer);
-    }
-    if (phase === 'in') {
-      const timer = setTimeout(() => {
-        setFlipAngle(0);
-        setPhase('idle');
-      }, 20);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [phase, pending, direction, onChangeCursor]);
-
-  function changeMonth(delta: number) {
-    if (phase !== 'idle') return;
-    setDirection(delta);
-    setPending(shiftMonth(cursor, delta));
-    setFlipAngle(delta > 0 ? -90 : 90);
-    setPhase('out');
-  }
+  const currentMonth = monthOf(today);
+  const isCurrentMonth = cursor.year === currentMonth.year && cursor.month === currentMonth.month;
 
   return (
-    <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
+    <VStack
+      spacing={0}
+      modifiers={[
+        frame({ maxWidth: 9999 }),
+        padding({ horizontal: 14, top: 20, bottom: 14 }),
+        background(palette.surface, shapes.roundedRectangle({ cornerRadius: 28 })),
+        strokeBorder({
+          content: palette.hairline,
+          shape: 'roundedRectangle',
+          cornerRadius: 28,
+        }),
+        shadow({ radius: 18, x: 0, y: 8, color: '#00000012' }),
+      ]}
+    >
       <HStack
         spacing={0}
-        modifiers={[
-          padding({ horizontal: 22 }),
-          zIndex(2),
-          offset({ y: 7 }),
-        ]}
+        modifiers={[frame({ maxWidth: 9999 }), padding({ horizontal: 6, bottom: 14 })]}
       >
-        {RINGS.map((ring, index) => (
-          <Fragment key={ring}>
-            {index > 0 ? <Spacer /> : null}
-            <VStack
-              spacing={0}
+        <HStack
+          spacing={6}
+          alignment="firstTextBaseline"
+          modifiers={[onTapGesture(onToday)]}
+        >
+          <Text
+            modifiers={[
+              font({ size: 19, weight: 'bold', design: 'rounded' }),
+              foregroundStyle(palette.ink),
+            ]}
+          >
+            {title.month}
+          </Text>
+          <Text modifiers={[font({ size: 18, weight: 'medium' }), foregroundStyle(palette.muted)]}>
+            {title.year}
+          </Text>
+        </HStack>
+        <Spacer />
+        <HStack spacing={4}>
+          {!isCurrentMonth ? (
+            <Button
+              label="Today"
+              onPress={onToday}
               modifiers={[
-                frame({ width: 4, height: 15 }),
-                background(palette.muted, shapes.capsule()),
-                opacity(0.5),
-                shadow({ radius: 1, x: 0, y: 1, color: '#00000030' }),
+                buttonStyle('glass'),
+                controlSize('small'),
+                buttonBorderShape('capsule'),
               ]}
-            >
-              {null}
-            </VStack>
-          </Fragment>
+            />
+          ) : null}
+          <Button
+            onPress={onPrev}
+            modifiers={[
+              buttonStyle('plain'),
+              frame({ width: 32, height: 32 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
+          >
+            <Image systemName="chevron.backward" size={16} color={palette.muted} />
+          </Button>
+          <Button
+            onPress={onNext}
+            modifiers={[
+              buttonStyle('plain'),
+              frame({ width: 32, height: 32 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
+          >
+            <Image systemName="chevron.forward" size={16} color={palette.muted} />
+          </Button>
+        </HStack>
+      </HStack>
+
+      <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
+        {WEEKDAYS.map((weekday) => (
+          <Text
+            key={weekday}
+            modifiers={[
+              font({ size: 11, weight: 'medium' }),
+              foregroundStyle(palette.muted),
+              frame({ maxWidth: 9999 }),
+              padding({ bottom: 4 }),
+            ]}
+          >
+            {weekday}
+          </Text>
         ))}
       </HStack>
 
-      <VStack
-        spacing={0}
-        modifiers={[
-          frame({ maxWidth: 9999 }),
-          padding({ horizontal: 14, top: 20, bottom: 14 }),
-          background(palette.surface, shapes.roundedRectangle({ cornerRadius: 28 })),
-          strokeBorder({
-            content: palette.hairline,
-            shape: 'roundedRectangle',
-            cornerRadius: 28,
-          }),
-          shadow({ radius: 18, x: 0, y: 8, color: '#00000012' }),
-        ]}
-      >
-        <HStack
-          spacing={0}
-          modifiers={[
-            frame({ maxWidth: 9999 }),
-            padding({ horizontal: 6, bottom: 14 }),
-          ]}
-        >
-          <HStack spacing={6} alignment="firstTextBaseline">
-            <Text
-              modifiers={[
-                font({ size: 19, weight: 'bold', design: 'rounded' }),
-                foregroundStyle(palette.ink),
-              ]}
-            >
-              {title.month}
-            </Text>
-            <Text modifiers={[font({ size: 18, weight: 'medium' }), foregroundStyle(palette.muted)]}>
-              {title.year}
-            </Text>
-          </HStack>
-          <Spacer />
-          <HStack spacing={4}>
-            <Image
-              systemName="chevron.left"
-              size={18}
-              color={palette.muted}
-              onPress={() => changeMonth(-1)}
-              modifiers={[frame({ width: 30, height: 30 })]}
-            />
-            <Image
-              systemName="chevron.right"
-              size={18}
-              color={palette.muted}
-              onPress={() => changeMonth(1)}
-              modifiers={[frame({ width: 30, height: 30 })]}
-            />
-          </HStack>
-        </HStack>
-
+      <ZStack alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
         <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
-          {WEEKDAYS.map((weekday) => (
-            <Text
-              key={weekday}
-              modifiers={[
-                font({ size: 11, weight: 'medium' }),
-                foregroundStyle(palette.muted),
-                frame({ maxWidth: 9999 }),
-                padding({ bottom: 4 }),
-              ]}
+          {columns.map((column, columnIndex) => (
+            <VStack
+              key={WEEKDAYS[columnIndex]}
+              spacing={0}
+              modifiers={[frame({ maxWidth: 9999 })]}
             >
-              {weekday}
-            </Text>
+              {column.map((day) => (
+                <CalendarCell key={day.iso} day={day} palette={palette} />
+              ))}
+            </VStack>
           ))}
         </HStack>
 
-        <ZStack
-          alignment="center"
-          modifiers={[
-            frame({ maxWidth: 9999 }),
-            rotation3DEffect({
-              angle: flipAngle,
-              axis: { x: 1, y: 0, z: 0 },
-              perspective: 0.7,
-            }),
-            animation(Animation.easeInOut({ duration: 0.22 }), flipAngle),
-          ]}
-        >
-          <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
-            {columns.map((column, columnIndex) => (
-              <VStack
-                key={WEEKDAYS[columnIndex]}
-                spacing={0}
-                modifiers={[frame({ maxWidth: 9999 })]}
-              >
-                {column.map((day) => (
-                  <CalendarCell key={day.iso} day={day} palette={palette} />
-                ))}
-              </VStack>
-            ))}
-          </HStack>
-
-          <RNHostView matchContents={{ vertical: true }}>
-            <CalendarIconLayer
-              days={days}
-              renewals={renewals}
-              today={today}
-              rows={rows}
-              onOpen={onOpen}
-              onMove={onMove}
-            />
-          </RNHostView>
-        </ZStack>
-      </VStack>
+        <RNHostView matchContents={{ vertical: true }}>
+          <CalendarIconLayer
+            days={days}
+            renewals={renewals}
+            today={today}
+            rows={rows}
+            onOpen={onOpen}
+            onMove={onMove}
+            onAddAtDate={onAddAtDate}
+            onOpenDay={onOpenDay}
+            monthKey={`${cursor.year}-${cursor.month}`}
+          />
+        </RNHostView>
+      </ZStack>
     </VStack>
   );
 }

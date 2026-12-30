@@ -5,38 +5,56 @@ import {
   DropdownMenu,
   DropdownMenuItem,
   Icon,
+  IconButton,
   LazyColumn,
   OutlinedButton,
+  OutlinedIconButton,
   RNHostView,
   Row,
-  SegmentedButton,
-  SingleChoiceSegmentedButtonRow,
   Switch,
-  Text,
   TimePickerDialog,
 } from '@expo/ui/jetpack-compose';
-import { fillMaxSize, fillMaxWidth, paddingAll, weight } from '@expo/ui/jetpack-compose/modifiers';
+import { AppText as Text } from '@/components/native/AppText.android';
+import { fillMaxSize, fillMaxWidth, paddingAll, semantics, weight } from '@expo/ui/jetpack-compose/modifiers';
+import AnimationIcon from '@expo/material-symbols/animation.xml';
+import ArrowBackIcon from '@expo/material-symbols/arrow_back.xml';
 import ArrowDropDownIcon from '@expo/material-symbols/arrow_drop_down.xml';
 import CalendarMonthIcon from '@expo/material-symbols/calendar_month.xml';
 import CheckIcon from '@expo/material-symbols/check.xml';
 import FolderIcon from '@expo/material-symbols/folder.xml';
+import FormatSizeIcon from '@expo/material-symbols/format_size.xml';
 import InfoIcon from '@expo/material-symbols/info.xml';
+import LockIcon from '@expo/material-symbols/lock.xml';
 import NotificationsIcon from '@expo/material-symbols/notifications.xml';
 import PaletteIcon from '@expo/material-symbols/palette.xml';
 import PaymentsIcon from '@expo/material-symbols/payments.xml';
+import RestartAltIcon from '@expo/material-symbols/restart_alt.xml';
 import ScheduleIcon from '@expo/material-symbols/schedule.xml';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { AppLogo } from '@/components/AppLogo';
+import { SocialIcon } from '@/components/SocialIcon';
+import { ThemeSegmentedControl } from '@/components/ThemeSegmentedControl';
 import { AndroidHost, AndroidSectionHeader, useAndroidPalette } from '@/components/native/android';
 import { useApp } from '@/lib/app-context';
 import { backupFilename } from '@/lib/backup';
 import { confirmAction } from '@/lib/confirm';
 import { pickBackup, shareBackup } from '@/lib/data-transfer';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { reminderTimeLabel } from '@/lib/settings';
-import { APPEARANCE_VALUES, type Appearance } from '@/lib/validation';
+import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
+import {
+  APPEARANCE_VALUES,
+  FONT_SIZE_LABELS,
+  FONT_SIZE_VALUES,
+  TIME_FORMAT_LABELS,
+  TIME_FORMAT_VALUES,
+  type Appearance,
+  type TimeFormat,
+} from '@/lib/validation';
+import { appBuildVersion, appManifestId, appRuntimeVersion, appVersion } from '@/lib/version';
 
 const REPO_URL = 'https://github.com/KurutoDenzeru/glimbo';
 const INSTAGRAM_URL = 'https://www.instagram.com/krtclcdy/';
@@ -50,9 +68,12 @@ const APPEARANCE_LABELS: Record<Appearance, string> = {
 
 const REMINDER_DAY_OPTIONS = [0, 1, 3, 7, 14];
 
-export function SettingsScreen() {
+export function SettingsScreen({ section }: { section: SettingsSectionId }) {
   const router = useRouter();
   const palette = useAndroidPalette();
+  const layout = useResponsiveLayout();
+  const side = Math.max(layout.gutter, (layout.width - layout.contentWidth) / 2);
+  const meta = settingsSection(section);
   const {
     settings,
     calendarStatus,
@@ -66,9 +87,12 @@ export function SettingsScreen() {
     createBackupJson,
     importBackup,
     deleteAllData,
+    refreshNotifications,
   } = useApp();
   const [dataMessage, setDataMessage] = useState<string | null>(null);
+  const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [timeFormatOpen, setTimeFormatOpen] = useState(false);
   const [reminderDaysOpen, setReminderDaysOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
@@ -128,45 +152,130 @@ export function SettingsScreen() {
   const timeDate = new Date(2000, 0, 1, settings.reminderHour, settings.reminderMinute);
 
   return (
-    <AndroidHost>
+    <AndroidHost forceTopInset>
       <Column modifiers={[fillMaxSize()]}>
         <LazyColumn
-          contentPadding={{ start: 16, top: 16, end: 16, bottom: 96 }}
+          contentPadding={{ start: side, top: 24, end: side, bottom: 96 }}
           verticalArrangement={{ spacedBy: 12 }}
           modifiers={[fillMaxWidth()]}
         >
           <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth()]}>
+            <IconButton onClick={() => router.back()}>
+              <Icon source={ArrowBackIcon} size={22} tint={palette.ink} contentDescription="Back" />
+            </IconButton>
             <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
               <Text color={palette.ink} style={{ fontSize: 22, fontWeight: '700' }}>
-                Settings
+                {meta.title}
               </Text>
               <Text color={palette.muted} style={{ fontSize: 12 }}>
-                Preferences, reminders, and calendar sync
+                {meta.subtitle}
               </Text>
             </Column>
-            <OutlinedButton onClick={() => router.back()}>
-              <Text color={palette.accent} style={{ fontSize: 14, fontWeight: '600' }}>
-                Done
-              </Text>
-            </OutlinedButton>
           </Row>
+          {section === 'appearance' ? (
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
               <AndroidSectionHeader icon={PaletteIcon} title="Appearance" color={palette.ink} />
-              <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
-                {APPEARANCE_VALUES.map((value) => (
-                  <SegmentedButton
-                    key={value}
-                    selected={settings.appearance === value}
-                    onClick={() => updateSettings({ appearance: value })}
-                    modifiers={[weight(1)]}
-                  >
-                    <SegmentedButton.Label>
-                      <Text style={{ fontSize: 12 }}>{APPEARANCE_LABELS[value]}</Text>
-                    </SegmentedButton.Label>
-                  </SegmentedButton>
-                ))}
-              </SingleChoiceSegmentedButtonRow>
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Theme and contrast for every screen.
+              </Text>
+              <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+                <ThemeSegmentedControl
+                  value={settings.appearance}
+                  options={APPEARANCE_VALUES.map((value) => ({
+                    value,
+                    label: APPEARANCE_LABELS[value],
+                  }))}
+                  onChange={(value) => updateSettings({ appearance: value })}
+                  accessibilityLabel="Appearance"
+                />
+              </RNHostView>
+              <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth()]}>
+                <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
+                  <Text color={palette.ink} style={{ fontSize: 14, fontWeight: '500' }}>
+                    High contrast
+                  </Text>
+                  <Text color={palette.muted} style={{ fontSize: 12 }}>
+                    Stronger text and borders for easier reading.
+                  </Text>
+                </Column>
+                <Switch
+                  value={settings.highContrast}
+                  onCheckedChange={(value) => updateSettings({ highContrast: value })}
+                />
+              </Row>
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'appearance' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
+              <AndroidSectionHeader icon={FormatSizeIcon} title="Typography" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Choose a clearer font and text size.
+              </Text>
+              <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth()]}>
+                <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
+                  <Text color={palette.ink} style={{ fontSize: 14, fontWeight: '500' }}>
+                    Dyslexic font
+                  </Text>
+                  <Text color={palette.muted} style={{ fontSize: 12 }}>
+                    Use OpenDyslexic across the app.
+                  </Text>
+                </Column>
+                <Switch
+                  value={settings.dyslexicFont}
+                  onCheckedChange={(value) => updateSettings({ dyslexicFont: value })}
+                />
+              </Row>
+              <Text color={palette.ink} style={{ fontSize: 13, fontWeight: '500' }}>
+                Font size
+              </Text>
+              <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
+                <ThemeSegmentedControl
+                  value={settings.fontSize}
+                  options={FONT_SIZE_VALUES.map((value) => ({
+                    value,
+                    label: FONT_SIZE_LABELS[value],
+                  }))}
+                  onChange={(value) => updateSettings({ fontSize: value })}
+                  accessibilityLabel="Font size"
+                />
+              </RNHostView>
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'appearance' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
+              <AndroidSectionHeader icon={AnimationIcon} title="Motion" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Control animation across the app.
+              </Text>
+              <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth()]}>
+                <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
+                  <Text color={palette.ink} style={{ fontSize: 14, fontWeight: '500' }}>
+                    Reduce motion
+                  </Text>
+                  <Text color={palette.muted} style={{ fontSize: 12 }}>
+                    Turn off page flips, counters, and bouncing motion.
+                  </Text>
+                </Column>
+                <Switch
+                  value={settings.reduceMotion}
+                  onCheckedChange={(value) => updateSettings({ reduceMotion: value })}
+                />
+              </Row>
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'security' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
+              <AndroidSectionHeader icon={LockIcon} title="Privacy and security" color={palette.ink} />
               <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 12 }} modifiers={[fillMaxWidth()]}>
                 <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 2 }}>
                   <Text color={palette.ink} style={{ fontSize: 14, fontWeight: '500' }}>
@@ -176,11 +285,16 @@ export function SettingsScreen() {
                     Ask for biometrics or passcode when the app opens.
                   </Text>
                 </Column>
-                <Switch value={settings.appLock} onCheckedChange={(value) => updateSettings({ appLock: value })} />
+                <Switch
+                  value={settings.appLock}
+                  onCheckedChange={(value) => updateSettings({ appLock: value })}
+                />
               </Row>
             </Column>
           </Card>
+          ) : null}
 
+          {section === 'preferences' ? (
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
               <AndroidSectionHeader icon={PaymentsIcon} title="Currency" color={palette.ink} />
@@ -225,7 +339,9 @@ export function SettingsScreen() {
               </DropdownMenu>
             </Column>
           </Card>
+          ) : null}
 
+          {section === 'preferences' ? (
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
               <AndroidSectionHeader icon={NotificationsIcon} title="Renewal reminders" color={palette.ink} />
@@ -278,13 +394,85 @@ export function SettingsScreen() {
                 </Row>
                 <OutlinedButton onClick={() => setTimePickerOpen(true)}>
                   <Text color={palette.accent} style={{ fontSize: 14, fontWeight: '600' }}>
-                    {reminderTimeLabel(settings.reminderHour, settings.reminderMinute)}
+                    {reminderTimeLabel(settings.reminderHour, settings.reminderMinute, settings.timeFormat)}
                   </Text>
                 </OutlinedButton>
               </Row>
+              <OutlinedButton
+                onClick={() => {
+                  void refreshNotifications().then((granted) =>
+                    setNotificationMessage(
+                      granted
+                        ? 'Notifications enabled.'
+                        : 'Permission denied. Allow notifications in device settings.',
+                    ),
+                  );
+                }}
+                modifiers={[fillMaxWidth()]}
+              >
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Enable notifications
+                </Text>
+              </OutlinedButton>
+              {notificationMessage ? (
+                <Text color={palette.muted} style={{ fontSize: 12 }}>
+                  {notificationMessage}
+                </Text>
+              ) : null}
             </Column>
           </Card>
+          ) : null}
 
+          {section === 'preferences' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
+              <AndroidSectionHeader icon={ScheduleIcon} title="Time format" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Use 12-hour or 24-hour labels for reminder times.
+              </Text>
+              <DropdownMenu
+                expanded={timeFormatOpen}
+                onDismissRequest={() => setTimeFormatOpen(false)}
+                cornerRadius={16}
+              >
+                <DropdownMenu.Trigger>
+                  <OutlinedButton onClick={() => setTimeFormatOpen(true)} modifiers={[fillMaxWidth()]}>
+                    <Row verticalAlignment="center" horizontalArrangement={{ spacedBy: 8 }} modifiers={[fillMaxWidth()]}>
+                      <Text color={palette.ink} style={{ fontSize: 14, fontWeight: '500' }} modifiers={[weight(1)]}>
+                        {TIME_FORMAT_LABELS[settings.timeFormat]}
+                      </Text>
+                      <Icon source={ArrowDropDownIcon} size={20} tint={palette.muted} contentDescription="" />
+                    </Row>
+                  </OutlinedButton>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Items>
+                  {TIME_FORMAT_VALUES.map((format) => (
+                    <DropdownMenuItem
+                      key={format}
+                      onClick={() => {
+                        setTimeFormatOpen(false);
+                        if (format !== settings.timeFormat) {
+                          updateSettings({ timeFormat: format as TimeFormat });
+                        }
+                      }}
+                    >
+                      {format === settings.timeFormat ? (
+                        <DropdownMenuItem.LeadingIcon>
+                          <Icon source={CheckIcon} size={18} tint={palette.accent} contentDescription="" />
+                        </DropdownMenuItem.LeadingIcon>
+                      ) : null}
+                      <DropdownMenuItem.Text>
+                        <Text>{TIME_FORMAT_LABELS[format]}</Text>
+                      </DropdownMenuItem.Text>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenu.Items>
+              </DropdownMenu>
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'preferences' ? (
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
               <AndroidSectionHeader icon={CalendarMonthIcon} title="Calendar" color={palette.ink} />
@@ -356,10 +544,12 @@ export function SettingsScreen() {
               ) : null}
             </Column>
           </Card>
+          ) : null}
 
+          {section === 'data' ? (
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
-              <AndroidSectionHeader icon={FolderIcon} title="Data" color={palette.ink} />
+              <AndroidSectionHeader icon={FolderIcon} title="Backup" color={palette.ink} />
               <Text color={palette.muted} style={{ fontSize: 12 }}>
                 Backups include subscriptions, price history, and settings.
               </Text>
@@ -375,11 +565,6 @@ export function SettingsScreen() {
                   </Text>
                 </OutlinedButton>
               </Row>
-              <OutlinedButton onClick={handleDeleteAll} modifiers={[fillMaxWidth()]}>
-                <Text color={palette.danger} style={{ fontSize: 13, fontWeight: '600' }}>
-                  Delete all data
-                </Text>
-              </OutlinedButton>
               {dataMessage ? (
                 <Text color={palette.muted} style={{ fontSize: 12 }}>
                   {dataMessage}
@@ -387,7 +572,30 @@ export function SettingsScreen() {
               ) : null}
             </Column>
           </Card>
+          ) : null}
 
+          {section === 'data' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 12 }}>
+              <AndroidSectionHeader icon={RestartAltIcon} title="Reset" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Replay the first-launch tour or erase everything on this device.
+              </Text>
+              <OutlinedButton onClick={openOnboarding} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Show onboarding
+                </Text>
+              </OutlinedButton>
+              <OutlinedButton onClick={handleDeleteAll} modifiers={[fillMaxWidth()]}>
+                <Text color={palette.danger} style={{ fontSize: 13, fontWeight: '600' }}>
+                  Delete all data
+                </Text>
+              </OutlinedButton>
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'about' ? (
           <Card modifiers={[fillMaxWidth()]}>
             <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 10 }}>
               <AndroidSectionHeader icon={InfoIcon} title="About" color={palette.ink} />
@@ -402,33 +610,79 @@ export function SettingsScreen() {
                   <Text color={palette.muted} style={{ fontSize: 13 }}>
                     Local-first subscription tracker for iOS, Android, and web.
                   </Text>
-                  <Text color={palette.muted} style={{ fontSize: 12 }}>
-                    Open source under Apache 2.0. No account, no server, no telemetry.
-                  </Text>
                 </Column>
               </Row>
-              <OutlinedButton onClick={() => void Linking.openURL(REPO_URL)} modifiers={[fillMaxWidth()]}>
-                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
-                  GitHub
+              <Row horizontalArrangement={{ spacedBy: 12 }} verticalAlignment="center" modifiers={[fillMaxWidth()]}>
+                <OutlinedIconButton
+                  onClick={() => void Linking.openURL(REPO_URL)}
+                  modifiers={[semantics({ contentDescription: 'GitHub' })]}
+                >
+                  <RNHostView matchContents>
+                    <SocialIcon name="github" size={20} />
+                  </RNHostView>
+                </OutlinedIconButton>
+                <OutlinedIconButton
+                  onClick={() => void Linking.openURL(INSTAGRAM_URL)}
+                  modifiers={[semantics({ contentDescription: 'Instagram' })]}
+                >
+                  <RNHostView matchContents>
+                    <SocialIcon name="instagram" size={20} />
+                  </RNHostView>
+                </OutlinedIconButton>
+                <OutlinedIconButton
+                  onClick={() => void Linking.openURL(LINKEDIN_URL)}
+                  modifiers={[semantics({ contentDescription: 'LinkedIn' })]}
+                >
+                  <RNHostView matchContents>
+                    <SocialIcon name="linkedin" size={20} />
+                  </RNHostView>
+                </OutlinedIconButton>
+              </Row>
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'about' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 8 }}>
+              <AndroidSectionHeader icon={InfoIcon} title="Version" color={palette.ink} />
+              <Text color={palette.ink} style={{ fontSize: 14 }}>
+                Glimbo {appVersion()}
+              </Text>
+              {appBuildVersion() ? (
+                <Text color={palette.muted} style={{ fontSize: 12 }}>
+                  Build {appBuildVersion()}
                 </Text>
-              </OutlinedButton>
-              <OutlinedButton onClick={() => void Linking.openURL(INSTAGRAM_URL)} modifiers={[fillMaxWidth()]}>
-                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
-                  Instagram
+              ) : null}
+              {appRuntimeVersion() ? (
+                <Text color={palette.muted} style={{ fontSize: 12 }}>
+                  Runtime {appRuntimeVersion()}
                 </Text>
-              </OutlinedButton>
-              <OutlinedButton onClick={() => void Linking.openURL(LINKEDIN_URL)} modifiers={[fillMaxWidth()]}>
-                <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
-                  LinkedIn
+              ) : null}
+              {appManifestId() ? (
+                <Text color={palette.muted} style={{ fontSize: 12 }}>
+                  Manifest {appManifestId()?.slice(0, 8)}
                 </Text>
-              </OutlinedButton>
-              <OutlinedButton onClick={openOnboarding} modifiers={[fillMaxWidth()]}>
+              ) : null}
+            </Column>
+          </Card>
+          ) : null}
+
+          {section === 'about' ? (
+          <Card modifiers={[fillMaxWidth()]}>
+            <Column modifiers={[paddingAll(16)]} verticalArrangement={{ spacedBy: 10 }}>
+              <AndroidSectionHeader icon={InfoIcon} title="Open source licenses" color={palette.ink} />
+              <Text color={palette.muted} style={{ fontSize: 12 }}>
+                Libraries and tools that power Glimbo.
+              </Text>
+              <OutlinedButton onClick={() => router.push('/licenses' as Href)} modifiers={[fillMaxWidth()]}>
                 <Text color={palette.accent} style={{ fontSize: 13, fontWeight: '600' }}>
-                  Show onboarding
+                  View licenses
                 </Text>
               </OutlinedButton>
             </Column>
           </Card>
+          ) : null}
         </LazyColumn>
 
         {timePickerOpen ? (

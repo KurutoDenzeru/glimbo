@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Card,
   Column,
@@ -6,26 +7,29 @@ import {
   IconButton,
   LazyColumn,
   Row,
-  Text,
 } from '@expo/ui/jetpack-compose';
+import { AppText as Text } from '@/components/native/AppText.android';
 import {
   fillMaxSize,
   fillMaxWidth,
+  clickable,
+  onGloballyPositioned,
   padding,
   paddingAll,
   weight,
 } from '@expo/ui/jetpack-compose/modifiers';
 import AddIcon from '@expo/material-symbols/add.xml';
 import SettingsIcon from '@expo/material-symbols/settings.xml';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RenewalCalendar } from '@/components/RenewalCalendar';
 import { UpcomingList } from '@/components/UpcomingList';
 import { AndroidHost, useAndroidPalette } from '@/components/native/android';
 import { useApp } from '@/lib/app-context';
 import { todayISO } from '@/lib/billing';
-import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
+import { monthOf, monthSummary, monthTitle, type MonthCursor } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { useAnimatedNumber } from '@/lib/use-animated-number';
 
 export function DashboardScreen() {
@@ -34,16 +38,22 @@ export function DashboardScreen() {
   const { subscriptions, settings, rescheduleSubscription } = useApp();
   const today = todayISO();
   const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
+  const [scrolled, setScrolled] = useState(false);
+  const layout = useResponsiveLayout();
+  const side = Math.max(layout.gutter, (layout.width - layout.contentWidth) / 2);
+  const scrollThreshold = Math.min(layout.height * 0.62, 560);
   const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
   const summary = monthSummary(inCurrency, today, cursor);
   const animatedAmount = useAnimatedNumber(summary.amountCents);
+  const month = monthTitle(cursor);
+  const headerTitle = scrolled ? `${month.month} ${month.year}` : 'Dashboard';
 
   return (
     <AndroidHost forceTopInset>
       <Column modifiers={[fillMaxSize()]}>
         <Row
           verticalAlignment="center"
-          modifiers={[fillMaxWidth(), padding(20, 4, 20, 8)]}
+          modifiers={[fillMaxWidth(), padding(side, 4, side, 8)]}
         >
           <IconButton onClick={() => router.push('/settings')}>
             <Icon source={SettingsIcon} size={22} tint={palette.ink} contentDescription="Settings" />
@@ -53,50 +63,68 @@ export function DashboardScreen() {
             style={{ fontSize: 20, fontWeight: '700', textAlign: 'center' }}
             modifiers={[weight(1)]}
           >
-            Glimbo
+            {headerTitle}
           </Text>
           <IconButton onClick={() => router.push('/subscription/new')}>
             <Icon source={AddIcon} size={24} tint={palette.ink} contentDescription="Add subscription" />
           </IconButton>
         </Row>
 
-        <Column
-          horizontalAlignment="center"
-          verticalArrangement={{ spacedBy: 18 }}
-          modifiers={[fillMaxWidth(), padding(20, 8, 20, 10)]}
-        >
-          <Column
-            horizontalAlignment="center"
-            verticalArrangement={{ spacedBy: 2 }}
-            modifiers={[fillMaxWidth()]}
-          >
-            <Text
-              color={palette.ink}
-              style={{ fontSize: 44, fontWeight: 'bold', textAlign: 'center' }}
-              modifiers={[fillMaxWidth()]}
-            >
-              {formatMoney(animatedAmount, settings.currency)}
-            </Text>
-            <Text color={palette.muted} style={{ fontSize: 14 }}>
-              {summary.label}
-            </Text>
-          </Column>
-
-          <RenewalCalendar
-            subscriptions={subscriptions}
-            today={today}
-            cursor={cursor}
-            onChangeCursor={setCursor}
-            onOpen={(id) => router.push(`/subscription/${id}`)}
-            onMove={(id, dateISO) => void rescheduleSubscription(id, dateISO)}
-          />
-        </Column>
-
         <LazyColumn
-          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+          contentPadding={{ start: side, top: 8, end: side, bottom: 100 }}
           verticalArrangement={{ spacedBy: 18 }}
           modifiers={[weight(1), fillMaxWidth()]}
         >
+          <Column
+            horizontalAlignment="center"
+            verticalArrangement={{ spacedBy: 18 }}
+            modifiers={[fillMaxWidth()]}
+          >
+            <Column
+              horizontalAlignment="center"
+              verticalArrangement={{ spacedBy: 2 }}
+              modifiers={[
+                fillMaxWidth(),
+                clickable(() =>
+                  router.push(`/month-summary?year=${cursor.year}&month=${cursor.month}` as Href),
+                ),
+              ]}
+            >
+              <Text
+                color={palette.ink}
+                style={{ fontSize: 44, fontWeight: 'bold', textAlign: 'center' }}
+                modifiers={[fillMaxWidth()]}
+              >
+                {formatMoney(animatedAmount, settings.currency)}
+              </Text>
+              <Text color={palette.muted} style={{ fontSize: 14 }}>
+                {summary.label}
+              </Text>
+            </Column>
+
+            <RenewalCalendar
+              subscriptions={subscriptions}
+              today={today}
+              cursor={cursor}
+              onChangeCursor={setCursor}
+              onOpen={(id) => router.push(`/subscription/${id}`)}
+              onMove={(id, dateISO) => void rescheduleSubscription(id, dateISO)}
+              onAddAtDate={(dateISO) =>
+                router.push({ pathname: '/subscription/new', params: { date: dateISO } })
+              }
+              onOpenDay={(dateISO) => router.push(`/day/${dateISO}` as Href)}
+            />
+          </Column>
+
+          <Box
+            modifiers={[
+              fillMaxWidth(),
+              onGloballyPositioned((layout) => {
+                const next = layout.y < scrollThreshold;
+                setScrolled((previous) => (previous === next ? previous : next));
+              }),
+            ]}
+          >
           {subscriptions.length === 0 ? (
             <Card colors={{ containerColor: palette.surface }} modifiers={[fillMaxWidth()]}>
               <Column
@@ -125,9 +153,11 @@ export function DashboardScreen() {
               subscriptions={subscriptions}
               today={today}
               limit={5}
+              month={cursor}
               onOpen={(id) => router.push(`/subscription/${id}`)}
             />
           )}
+          </Box>
         </LazyColumn>
       </Column>
     </AndroidHost>

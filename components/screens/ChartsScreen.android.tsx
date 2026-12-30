@@ -8,8 +8,8 @@ import {
   Row,
   Shape,
   Surface,
-  Text,
 } from '@expo/ui/jetpack-compose';
+import { AppText as Text } from '@/components/native/AppText.android';
 import {
   fillMaxSize,
   fillMaxWidth,
@@ -28,6 +28,7 @@ import { SpendBarChart } from '@/components/SpendBarChart';
 import { useApp } from '@/lib/app-context';
 import { todayISO } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 import {
   activeSubscriptions,
   categoryTotals,
@@ -40,6 +41,8 @@ export function ChartsScreen() {
   const router = useRouter();
   const palette = useAndroidPalette();
   const { subscriptions, settings } = useApp();
+  const layout = useResponsiveLayout();
+  const side = Math.max(layout.gutter, (layout.width - layout.contentWidth) / 2);
   const rows = subscriptions.filter((row) => row.currency === settings.currency);
   const categories = categoryTotals(rows);
   const forecast = forecastMonths(rows, todayISO(), 6);
@@ -58,7 +61,7 @@ export function ChartsScreen() {
       <Column modifiers={[fillMaxSize()]}>
         <Row
           verticalAlignment="center"
-          modifiers={[fillMaxWidth(), padding(20, 4, 20, 8)]}
+          modifiers={[fillMaxWidth(), padding(side, 4, side, 8)]}
         >
           <IconButton onClick={() => router.push('/settings')}>
             <Icon source={SettingsIcon} size={22} tint={palette.ink} contentDescription="Settings" />
@@ -76,7 +79,7 @@ export function ChartsScreen() {
         </Row>
 
         <LazyColumn
-          contentPadding={{ start: 20, top: 8, end: 20, bottom: 100 }}
+          contentPadding={{ start: side, top: 8, end: side, bottom: 100 }}
           verticalArrangement={{ spacedBy: 12 }}
           modifiers={[weight(1), fillMaxWidth()]}
         >

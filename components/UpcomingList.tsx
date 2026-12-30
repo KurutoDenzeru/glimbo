@@ -5,8 +5,11 @@ import { BrandIcon } from '@/components/BrandIcon';
 import type { Subscription } from '@/db/schema';
 import {
   formatRenewalDay,
+  monthOf,
+  monthSchedule,
   sortUpcoming,
   upcomingSchedule,
+  type MonthCursor,
   type UpcomingSort,
 } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
@@ -29,6 +32,7 @@ interface UpcomingListProps {
   showSort?: boolean;
   title?: string;
   cancelled?: Subscription[];
+  month?: MonthCursor;
 }
 
 export function UpcomingList({
@@ -37,13 +41,20 @@ export function UpcomingList({
   onOpen,
   limit,
   showSort = true,
-  title = 'Upcoming',
+  title,
   cancelled = [],
+  month,
 }: UpcomingListProps) {
   const colors = useWebColors();
   const styles = createStyles(colors);
   const [sort, setSort] = useState<UpcomingSort>('date');
-  const sorted = sortUpcoming(upcomingSchedule(subscriptions, today), sort);
+  const source = month ? monthSchedule(subscriptions, today, month) : upcomingSchedule(subscriptions, today);
+  const sorted = sortUpcoming(source, sort);
+  const current = monthOf(today);
+  const isPast = month
+    ? month.year < current.year || (month.year === current.year && month.month < current.month)
+    : false;
+  const heading = title ?? (isPast ? 'Scheduled' : 'Upcoming');
   const visible = limit === undefined ? sorted : sorted.slice(0, limit);
 
   function cycleSort() {
@@ -54,7 +65,7 @@ export function UpcomingList({
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title}>{heading}</Text>
         {showSort ? (
           <Pressable
             accessibilityRole="button"

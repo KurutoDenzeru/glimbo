@@ -4,9 +4,9 @@ import {
   Image,
   ScrollView,
   Spacer,
-  Text,
   VStack,
 } from '@expo/ui/swift-ui';
+import { AppText as Text } from '@/components/native/AppText.ios';
 import {
   Animation,
   animation,
@@ -16,11 +16,14 @@ import {
   font,
   foregroundStyle,
   frame,
+  glassEffect,
   monospacedDigit,
+  onTapGesture,
   padding,
   shapes,
+  useScrollGeometryChange,
 } from '@expo/ui/swift-ui/modifiers';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { RenewalCalendar } from '@/components/RenewalCalendar';
 import { UpcomingList } from '@/components/UpcomingList';
@@ -28,17 +31,26 @@ import { IosPrimaryButton } from '@/components/native/IosPrimaryButton';
 import { IosHost, iosSecondary, useIosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
 import { todayISO } from '@/lib/billing';
-import { monthOf, monthSummary, type MonthCursor } from '@/lib/calendar-view';
+import { monthOf, monthSummary, monthTitle, type MonthCursor } from '@/lib/calendar-view';
 import { formatMoney } from '@/lib/money';
+import { useResponsiveLayout } from '@/lib/responsive';
 
 export function DashboardScreen() {
   const router = useRouter();
   const palette = useIosPalette();
+  const layout = useResponsiveLayout();
   const { subscriptions, settings, rescheduleSubscription } = useApp();
   const today = todayISO();
   const [cursor, setCursor] = useState<MonthCursor>(() => monthOf(today));
+  const [scrolled, setScrolled] = useState(false);
+  const scrollGeometry = useScrollGeometryChange((geometry) => {
+    const next = geometry.contentOffsetY > 16;
+    setScrolled((previous) => (previous === next ? previous : next));
+  });
   const inCurrency = subscriptions.filter((row) => row.currency === settings.currency);
   const summary = monthSummary(inCurrency, today, cursor);
+  const month = monthTitle(cursor);
+  const headerTitle = scrolled ? `${month.month} ${month.year}` : 'Dashboard';
 
   return (
     <IosHost>
@@ -47,7 +59,7 @@ export function DashboardScreen() {
           spacing={0}
           modifiers={[
             frame({ maxWidth: 9999 }),
-            padding({ top: 4, leading: 20, trailing: 20, bottom: 8 }),
+            padding({ top: 4, leading: layout.gutter, trailing: layout.gutter, bottom: 8 }),
           ]}
         >
           <Image
@@ -55,7 +67,10 @@ export function DashboardScreen() {
             size={21}
             color={palette.ink}
             onPress={() => router.push('/settings')}
-            modifiers={[frame({ width: 38, height: 38 })]}
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
           />
           <Spacer />
           <Text
@@ -64,7 +79,7 @@ export function DashboardScreen() {
               foregroundStyle(palette.ink),
             ]}
           >
-            Glimbo
+            {headerTitle}
           </Text>
           <Spacer />
           <Image
@@ -72,51 +87,60 @@ export function DashboardScreen() {
             size={25}
             color={palette.ink}
             onPress={() => router.push('/subscription/new')}
-            modifiers={[frame({ width: 38, height: 38 })]}
+            modifiers={[
+              frame({ width: 38, height: 38 }),
+              glassEffect({ glass: { variant: 'regular', interactive: true }, shape: 'circle' }),
+            ]}
           />
         </HStack>
 
-        <VStack
-          spacing={18}
-          alignment="center"
-          modifiers={[
-            padding({ top: 8, leading: 20, trailing: 20, bottom: 10 }),
-            frame({ maxWidth: 9999 }),
-          ]}
-        >
-          <VStack spacing={2} alignment="center" modifiers={[frame({ maxWidth: 9999 })]}>
-            <Text
-              modifiers={[
-                font({ size: 46, weight: 'bold', design: 'rounded' }),
-                foregroundStyle(palette.ink),
-                monospacedDigit(),
-                contentTransition('numericText'),
-                animation(Animation.spring({ duration: 0.45 }), summary.amountCents),
-              ]}
-            >
-              {formatMoney(summary.amountCents, settings.currency)}
-            </Text>
-            <Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(iosSecondary)]}>
-              {summary.label}
-            </Text>
-          </VStack>
-
-          <RenewalCalendar
-            subscriptions={subscriptions}
-            today={today}
-            cursor={cursor}
-            onChangeCursor={setCursor}
-            onOpen={(id) => router.push(`/subscription/${id}`)}
-            onMove={(id, dateISO) => void rescheduleSubscription(id, dateISO)}
-          />
-        </VStack>
-
-        <ScrollView>
+        <ScrollView modifiers={scrollGeometry ? [scrollGeometry] : []}>
           <VStack
             spacing={18}
             alignment="center"
-            modifiers={[padding({ top: 8, leading: 20, trailing: 20, bottom: 100 })]}
+            modifiers={[
+              padding({ top: 8, leading: layout.gutter, trailing: layout.gutter, bottom: 100 }),
+              frame({ maxWidth: layout.isWide ? 760 : 9999 }),
+            ]}
           >
+            <VStack
+              spacing={2}
+              alignment="center"
+              modifiers={[
+                frame({ maxWidth: 9999 }),
+                onTapGesture(() =>
+                  router.push(`/month-summary?year=${cursor.year}&month=${cursor.month}` as Href),
+                ),
+              ]}
+            >
+              <Text
+                modifiers={[
+                  font({ size: 46, weight: 'bold', design: 'rounded' }),
+                  foregroundStyle(palette.ink),
+                  monospacedDigit(),
+                  contentTransition('numericText'),
+                  animation(Animation.spring({ duration: 0.45 }), summary.amountCents),
+                ]}
+              >
+                {formatMoney(summary.amountCents, settings.currency)}
+              </Text>
+              <Text modifiers={[font({ size: 15, weight: 'medium' }), foregroundStyle(iosSecondary)]}>
+                {summary.label}
+              </Text>
+            </VStack>
+
+            <RenewalCalendar
+              subscriptions={subscriptions}
+              today={today}
+              cursor={cursor}
+              onChangeCursor={setCursor}
+              onOpen={(id) => router.push(`/subscription/${id}`)}
+              onMove={(id, dateISO) => void rescheduleSubscription(id, dateISO)}
+              onAddAtDate={(dateISO) =>
+                router.push({ pathname: '/subscription/new', params: { date: dateISO } })
+              }
+              onOpenDay={(dateISO) => router.push(`/day/${dateISO}` as Href)}
+            />
             {subscriptions.length === 0 ? (
               <VStack
                 spacing={10}
@@ -149,6 +173,7 @@ export function DashboardScreen() {
                 subscriptions={subscriptions}
                 today={today}
                 limit={5}
+                month={cursor}
                 onOpen={(id) => router.push(`/subscription/${id}`)}
               />
             )}

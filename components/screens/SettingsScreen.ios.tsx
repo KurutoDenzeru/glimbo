@@ -5,27 +5,30 @@ import {
   HStack,
   Image,
   Label,
-  Link,
   Picker,
   RNHostView,
   Section,
-  Text,
   Toggle,
   VStack,
 } from '@expo/ui/swift-ui';
+import { AppText as Text } from '@/components/native/AppText.ios';
 import {
   background,
   buttonStyle,
   font,
   foregroundStyle,
   frame,
+  glassEffect,
+  padding,
   pickerStyle,
   scrollContentBackground,
   tag,
 } from '@expo/ui/swift-ui/modifiers';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
+import { Linking } from 'react-native';
 import { AppLogo } from '@/components/AppLogo';
+import { SocialIcon } from '@/components/SocialIcon';
 import { IosPrimaryButton } from '@/components/native/IosPrimaryButton';
 import { IosHost, IosSheetHeader, iosSecondary, useIosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
@@ -33,7 +36,18 @@ import { backupFilename } from '@/lib/backup';
 import { confirmAction } from '@/lib/confirm';
 import { pickBackup, shareBackup } from '@/lib/data-transfer';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
-import { APPEARANCE_VALUES, type Appearance } from '@/lib/validation';
+import { useResponsiveLayout } from '@/lib/responsive';
+import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
+import {
+  APPEARANCE_VALUES,
+  FONT_SIZE_LABELS,
+  FONT_SIZE_VALUES,
+  TIME_FORMAT_LABELS,
+  TIME_FORMAT_VALUES,
+  type Appearance,
+  type TimeFormat,
+} from '@/lib/validation';
+import { appBuildVersion, appManifestId, appRuntimeVersion, appVersion } from '@/lib/version';
 
 const REPO_URL = 'https://github.com/KurutoDenzeru/glimbo';
 const INSTAGRAM_URL = 'https://www.instagram.com/krtclcdy/';
@@ -66,9 +80,12 @@ function SectionHeader({
   );
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({ section }: { section: SettingsSectionId }) {
   const router = useRouter();
   const palette = useIosPalette();
+  const layout = useResponsiveLayout();
+  const maxWidth = layout.isWide ? 760 : 9999;
+  const meta = settingsSection(section);
   const {
     settings,
     calendarStatus,
@@ -82,8 +99,10 @@ export function SettingsScreen() {
     createBackupJson,
     importBackup,
     deleteAllData,
+    refreshNotifications,
   } = useApp();
   const [dataMessage, setDataMessage] = useState<string | null>(null);
+  const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (settings.calendarId) refreshCalendars();
@@ -136,15 +155,16 @@ export function SettingsScreen() {
 
   return (
     <IosHost>
-      <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
-        <IosSheetHeader title="Settings" onClose={() => router.back()} />
+      <VStack spacing={0} modifiers={[frame({ maxWidth })]}>
+        <IosSheetHeader title={meta.title} onClose={() => router.back()} />
         <Form
           modifiers={[
             scrollContentBackground('hidden'),
             background(palette.background),
-            frame({ maxWidth: 9999 }),
+            frame({ maxWidth }),
           ]}
         >
+        {section === 'appearance' ? (
         <Section
           header={
             <SectionHeader
@@ -171,6 +191,98 @@ export function SettingsScreen() {
             ))}
           </Picker>
           <Toggle
+            label="High contrast"
+            systemImage="circle.lefthalf.filled"
+            isOn={settings.highContrast}
+            onIsOnChange={(value) => {
+              if (value !== settings.highContrast) updateSettings({ highContrast: value });
+            }}
+          />
+        </Section>
+        ) : null}
+
+        {section === 'appearance' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="textformat"
+              title="Typography"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+          footer={
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Choose a clearer font and text size.
+            </Text>
+          }
+        >
+          <Toggle
+            label="Dyslexic font"
+            systemImage="textformat"
+            isOn={settings.dyslexicFont}
+            onIsOnChange={(value) => {
+              if (value !== settings.dyslexicFont) updateSettings({ dyslexicFont: value });
+            }}
+          />
+          <Picker
+            label="Font size"
+            selection={settings.fontSize}
+            onSelectionChange={(value) => {
+              if (value !== settings.fontSize) {
+                updateSettings({ fontSize: value as typeof settings.fontSize });
+              }
+            }}
+            modifiers={[pickerStyle('segmented')]}
+          >
+            {FONT_SIZE_VALUES.map((value) => (
+              <Text key={value} modifiers={[tag(value)]}>
+                {FONT_SIZE_LABELS[value]}
+              </Text>
+            ))}
+          </Picker>
+        </Section>
+        ) : null}
+
+        {section === 'appearance' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="figure.walk"
+              title="Motion"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+          footer={
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Control animation across the app.
+            </Text>
+          }
+        >
+          <Toggle
+            label="Reduce motion"
+            systemImage="figure.walk"
+            isOn={settings.reduceMotion}
+            onIsOnChange={(value) => {
+              if (value !== settings.reduceMotion) updateSettings({ reduceMotion: value });
+            }}
+          />
+        </Section>
+        ) : null}
+
+        {section === 'security' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="lock"
+              title="Privacy and security"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+        >
+          <Toggle
             label="App lock"
             systemImage="lock"
             isOn={settings.appLock}
@@ -179,7 +291,9 @@ export function SettingsScreen() {
             }}
           />
         </Section>
+        ) : null}
 
+        {section === 'preferences' ? (
         <Section
           header={
             <SectionHeader
@@ -212,7 +326,9 @@ export function SettingsScreen() {
             ))}
           </Picker>
         </Section>
+        ) : null}
 
+        {section === 'preferences' ? (
         <Section
           header={
             <SectionHeader
@@ -252,8 +368,59 @@ export function SettingsScreen() {
               }
             }}
           />
+          <Button
+            label="Enable notifications"
+            systemImage="bell.badge"
+            onPress={() => {
+              void refreshNotifications().then((granted) =>
+                setNotificationMessage(
+                  granted
+                    ? 'Notifications enabled.'
+                    : 'Permission denied. Allow notifications in device settings.',
+                ),
+              );
+            }}
+            modifiers={[buttonStyle('bordered')]}
+          />
+          {notificationMessage ? (
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              {notificationMessage}
+            </Text>
+          ) : null}
         </Section>
+        ) : null}
 
+        {section === 'preferences' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="clock"
+              title="Time format"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+        >
+          <Picker
+            label={<Label title="Time format" systemImage="clock" />}
+            selection={settings.timeFormat}
+            onSelectionChange={(value) => {
+              if (value !== settings.timeFormat) {
+                updateSettings({ timeFormat: value as TimeFormat });
+              }
+            }}
+            modifiers={[pickerStyle('menu')]}
+          >
+            {TIME_FORMAT_VALUES.map((format) => (
+              <Text key={format} modifiers={[tag(format)]}>
+                {TIME_FORMAT_LABELS[format]}
+              </Text>
+            ))}
+          </Picker>
+        </Section>
+        ) : null}
+
+        {section === 'preferences' ? (
         <Section
           header={
             <SectionHeader
@@ -308,12 +475,14 @@ export function SettingsScreen() {
             />
           ) : null}
         </Section>
+        ) : null}
 
+        {section === 'data' ? (
         <Section
           header={
             <SectionHeader
               icon="folder"
-              title="Data"
+              title="Backup"
               color={palette.accent}
               ink={palette.ink}
             />
@@ -336,6 +505,36 @@ export function SettingsScreen() {
             onPress={() => void handleImport()}
             modifiers={[buttonStyle('bordered')]}
           />
+          {dataMessage ? (
+            <Text modifiers={[font({ size: 13 }), foregroundStyle(iosSecondary)]}>
+              {dataMessage}
+            </Text>
+          ) : null}
+        </Section>
+        ) : null}
+
+        {section === 'data' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="arrow.counterclockwise"
+              title="Reset"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+          footer={
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Replay the first-launch tour or erase everything on this device.
+            </Text>
+          }
+        >
+          <Button
+            label="Show onboarding"
+            systemImage="sparkles"
+            onPress={openOnboarding}
+            modifiers={[buttonStyle('bordered')]}
+          />
           <Button
             label="Delete all data"
             systemImage="trash"
@@ -343,13 +542,10 @@ export function SettingsScreen() {
             onPress={handleDeleteAll}
             modifiers={[buttonStyle('bordered')]}
           />
-          {dataMessage ? (
-            <Text modifiers={[font({ size: 13 }), foregroundStyle(iosSecondary)]}>
-              {dataMessage}
-            </Text>
-          ) : null}
         </Section>
+        ) : null}
 
+        {section === 'about' ? (
         <Section
           header={
             <SectionHeader
@@ -375,33 +571,114 @@ export function SettingsScreen() {
               <Text modifiers={[font({ size: 13 }), foregroundStyle(iosSecondary)]}>
                 Local-first subscription tracker for iOS, Android, and web.
               </Text>
-              <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
-                Open source under Apache 2.0. No account, no server, no telemetry.
-              </Text>
             </VStack>
           </HStack>
-          <Link
-            label="GitHub"
-            destination={REPO_URL}
-            modifiers={[buttonStyle('bordered'), frame({ maxWidth: 9999 })]}
-          />
-          <Link
-            label="Instagram"
-            destination={INSTAGRAM_URL}
-            modifiers={[buttonStyle('bordered'), frame({ maxWidth: 9999 })]}
-          />
-          <Link
-            label="LinkedIn"
-            destination={LINKEDIN_URL}
-            modifiers={[buttonStyle('bordered'), frame({ maxWidth: 9999 })]}
-          />
+          <HStack spacing={12}>
+            <Button
+              onPress={() => void Linking.openURL(REPO_URL)}
+              modifiers={[
+                buttonStyle('plain'),
+                padding({ all: 10 }),
+                glassEffect({
+                  glass: { variant: 'regular', interactive: true },
+                  shape: 'circle',
+                }),
+              ]}
+            >
+              <RNHostView matchContents>
+                <SocialIcon name="github" size={20} />
+              </RNHostView>
+            </Button>
+            <Button
+              onPress={() => void Linking.openURL(INSTAGRAM_URL)}
+              modifiers={[
+                buttonStyle('plain'),
+                padding({ all: 10 }),
+                glassEffect({
+                  glass: { variant: 'regular', interactive: true },
+                  shape: 'circle',
+                }),
+              ]}
+            >
+              <RNHostView matchContents>
+                <SocialIcon name="instagram" size={20} />
+              </RNHostView>
+            </Button>
+            <Button
+              onPress={() => void Linking.openURL(LINKEDIN_URL)}
+              modifiers={[
+                buttonStyle('plain'),
+                padding({ all: 10 }),
+                glassEffect({
+                  glass: { variant: 'regular', interactive: true },
+                  shape: 'circle',
+                }),
+              ]}
+            >
+              <RNHostView matchContents>
+                <SocialIcon name="linkedin" size={20} />
+              </RNHostView>
+            </Button>
+          </HStack>
+        </Section>
+        ) : null}
+
+        {section === 'about' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="tag"
+              title="Version"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+        >
+          <Text modifiers={[font({ size: 14 }), foregroundStyle(palette.ink)]}>
+            Glimbo {appVersion()}
+          </Text>
+          {appBuildVersion() ? (
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Build {appBuildVersion()}
+            </Text>
+          ) : null}
+          {appRuntimeVersion() ? (
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Runtime {appRuntimeVersion()}
+            </Text>
+          ) : null}
+          {appManifestId() ? (
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Manifest {appManifestId()?.slice(0, 8)}
+            </Text>
+          ) : null}
+        </Section>
+        ) : null}
+
+        {section === 'about' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="doc.text"
+              title="Open source licenses"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+          footer={
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Libraries and tools that power Glimbo.
+            </Text>
+          }
+        >
           <Button
-            label="Show onboarding"
-            systemImage="sparkles"
-            onPress={openOnboarding}
-            modifiers={[buttonStyle('plain')]}
+            label="View licenses"
+            systemImage="doc.text"
+            onPress={() => router.push('/licenses' as Href)}
+            modifiers={[buttonStyle('bordered')]}
           />
         </Section>
+        ) : null}
         </Form>
       </VStack>
     </IosHost>

@@ -55,6 +55,52 @@ export const darkColors: ThemeColors = {
   chart: ['#F5F5F3', '#60A5FA', '#FB923C', '#C084FC', '#4ADE80', '#38BDF8', '#FBBF24', '#F472B6'],
 };
 
+export const lightHighContrast: ThemeColors = {
+  background: '#FFFFFF',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F2F2F2',
+  ink: '#000000',
+  muted: '#3D3D3D',
+  hairline: '#6B6B6B',
+  accent: '#000000',
+  accentSoft: '#E5E5E5',
+  onAccent: '#FFFFFF',
+  danger: '#A4001B',
+  dangerSoft: '#FDE8EA',
+  success: '#00612F',
+  successSoft: '#E3F4EA',
+  warning: '#6E4600',
+  warningSoft: '#FFF1CC',
+  chart: ['#000000', '#0057B8', '#B33A00', '#6A1B9A', '#006B3C', '#00647A', '#8A5A00', '#AD1457'],
+};
+
+export const darkHighContrast: ThemeColors = {
+  background: '#000000',
+  surface: '#000000',
+  surfaceAlt: '#1A1A1A',
+  ink: '#FFFFFF',
+  muted: '#D6D6D6',
+  hairline: '#9A9A9A',
+  accent: '#FFFFFF',
+  accentSoft: '#2A2A2A',
+  onAccent: '#000000',
+  danger: '#FF8A8A',
+  dangerSoft: '#3A0F0F',
+  success: '#6BFFA0',
+  successSoft: '#0E2E1A',
+  warning: '#FFD166',
+  warningSoft: '#3A2A00',
+  chart: ['#FFFFFF', '#8CC8FF', '#FFB27A', '#E0B0FF', '#8CFFB8', '#8CE8FF', '#FFE08A', '#FFA8D0'],
+};
+
+export function colorsFor(
+  scheme: 'light' | 'dark',
+  highContrast = false,
+): ThemeColors {
+  if (highContrast) return scheme === 'dark' ? darkHighContrast : lightHighContrast;
+  return scheme === 'dark' ? darkColors : lightColors;
+}
+
 export const spacing = {
   xs: 4,
   sm: 8,

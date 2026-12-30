@@ -6,7 +6,6 @@
     "@expo/material-symbols": "^0.1.1",
     "@expo/ui": "~58.2.1",
     "@expo/vector-icons": "^15.0.2",
-    "drizzle-orm": "^0.45.4",
     "expo": "~58.1.5",
     "expo-calendar": "~58.0.8",
     "expo-constants": "~58.0.16",
@@ -14,9 +13,12 @@
     "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
+    "expo-hinge": "~58.0.2",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.18",
     "expo-local-authentication": "~58.0.3",
+    "expo-localization": "~58.0.5",
+    "expo-manifests": "~58.0.1",
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.2",
     "expo-sharing": "~58.0.25",
@@ -25,6 +27,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-widgets": "~58.0.35",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -41,7 +44,6 @@
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "babel-plugin-inline-import": "^3.0.0",
-    "drizzle-kit": "^0.31.11",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
     "typescript": "~6.0.3"
@@ -52,8 +54,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
-    "db:generate": "drizzle-kit generate"
+    "test": "jest"
   },
   "private": true,
   "jest": {

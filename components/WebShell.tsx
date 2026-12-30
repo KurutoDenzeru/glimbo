@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Link, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { useWebColors } from '@/lib/web-theme';
 import { radius, spacing, type ThemeColors } from '@/lib/theme';
 
@@ -30,10 +31,11 @@ function isActive(pathname: string, href: string): boolean {
 
 export function WebShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
+  const { isPartiallyOpen } = useResponsiveLayout();
   const pathname = usePathname();
   const colors = useWebColors();
   const styles = createStyles(colors);
-  const compact = width < 900;
+  const compact = width < 900 && !isPartiallyOpen;
 
   if (compact) {
     return (

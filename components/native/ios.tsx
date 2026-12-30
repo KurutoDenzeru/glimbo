@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
-import { HStack, Host, RNHostView, Spacer, Text } from '@expo/ui/swift-ui';
-import { font, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
+import { Button, HStack, Host, Image, Spacer } from '@expo/ui/swift-ui';
+import { AppText as Text } from '@/components/native/AppText.ios';
+import { buttonStyle, font, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import type { ReactNode } from 'react';
-import { Pressable } from 'react-native';
 import { useApp } from '@/lib/app-context';
+import { colorsFor } from '@/lib/theme';
 
 export interface IosPalette {
   background: string;
@@ -63,16 +63,16 @@ const DARK: IosPalette = {
 };
 
 export function useIosPalette(): IosPalette {
-  const { scheme } = useApp();
-  return scheme === 'dark' ? DARK : LIGHT;
+  const { scheme, settings } = useApp();
+  return colorsFor(scheme, settings.highContrast);
 }
 
 export function IosHost({ children }: { children: ReactNode }) {
-  const { scheme } = useApp();
-  const palette = scheme === 'dark' ? DARK : LIGHT;
+  const { scheme, settings } = useApp();
+  const palette = colorsFor(scheme, settings.highContrast);
   return (
     <Host
-      key={scheme}
+      key={`${scheme}-${settings.highContrast ? 'hc' : 'std'}`}
       style={{ flex: 1, backgroundColor: palette.background }}
       colorScheme={scheme}
       seedColor={palette.accent}
@@ -86,12 +86,18 @@ export function IosSheetHeader({ title, onClose }: { title: string; onClose: () 
   const palette = useIosPalette();
   return (
     <HStack
-      spacing={12}
+      spacing={8}
       modifiers={[
-        padding({ top: 10, leading: 20, trailing: 16, bottom: 8 }),
+        padding({ top: 14, leading: 12, trailing: 16, bottom: 8 }),
         frame({ maxWidth: 9999 }),
       ]}
     >
+      <Button
+        onPress={onClose}
+        modifiers={[buttonStyle('plain'), frame({ width: 36, height: 36 })]}
+      >
+        <Image systemName="chevron.backward" size={22} color={palette.ink} />
+      </Button>
       <Text
         modifiers={[
           font({ size: 22, weight: 'bold', design: 'rounded' }),
@@ -101,17 +107,6 @@ export function IosSheetHeader({ title, onClose }: { title: string; onClose: () 
         {title}
       </Text>
       <Spacer />
-      <RNHostView matchContents>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={12}
-          onPress={onClose}
-          style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Ionicons name="close" size={22} color={palette.muted} />
-        </Pressable>
-      </RNHostView>
     </HStack>
   );
 }
