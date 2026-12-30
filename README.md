@@ -35,27 +35,6 @@ bunx expo run:ios
 bunx expo run:android
 ```
 
-## 📦 Build for Production
-
-Export static web files or build native apps:
-
-```bash
-bunx expo export --platform web
-bunx expo run:ios --configuration Release
-bunx expo run:android --variant release
-```
-
-Native builds use Expo prebuild output in `ios/` and `android/`. Both folders are generated and ignored by git. Run `bunx expo prebuild --clean` after changing native config or plugins.
-
-## 🧪 Checks
-
-```bash
-bun run typecheck   # tsc --noEmit
-bun run test        # Jest unit tests
-```
-
-Before opening a pull request, run `bun run typecheck` and `bun run test`.
-
 ## 🤝🏻 Contributing
 
 Contributions are welcome, whether you are fixing bugs, improving docs, or adding features.
