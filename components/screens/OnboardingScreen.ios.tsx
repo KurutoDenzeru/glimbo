@@ -99,8 +99,12 @@ export function OnboardingScreen() {
           spacing={20}
           alignment="leading"
           modifiers={[
-            padding({ top: 16, leading: layout.gutter, trailing: layout.gutter, bottom: 32 }),
-            frame({ maxWidth: layout.isWide ? 760 : 9999, alignment: 'center' }),
+            padding({ top: 16 + layout.foldableTopPadding, leading: layout.gutter, trailing: layout.gutter, bottom: 32 }),
+            frame({
+              minHeight: Math.max(480, layout.height - 120),
+              maxWidth: layout.isWide ? 760 : 9999,
+              alignment: 'center',
+            }),
           ]}
         >
           <HStack spacing={8} modifiers={[frame({ maxWidth: 9999 })]}>

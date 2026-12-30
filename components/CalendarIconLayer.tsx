@@ -77,6 +77,7 @@ export function CalendarIconLayer({
   const styles = createStyles(colors);
   const rootRef = useRef<ComponentRef<typeof View>>(null);
   const rectRef = useRef<Rect>({ x: 0, y: 0, width: 0, height: 0 });
+  const touchRef = useRef({ x: 0, y: 0 });
   const [width, setWidth] = useState(0);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [popover, setPopover] = useState<DayPopoverState | null>(null);
@@ -102,6 +103,7 @@ export function CalendarIconLayer({
 
   function startDrag(subscription: Subscription, x: number, y: number) {
     measureRoot();
+    touchRef.current = { x, y };
     setPopover(null);
     setDrag({ subscription, x, y, active: false });
   }
@@ -130,15 +132,18 @@ export function CalendarIconLayer({
 
   function showDay(day: CalendarDay, dayRows: Subscription[], left: number, top: number) {
     const rect = rectRef.current;
-    const centerX = rect.x + left + iconSize / 2;
-    const globalTop = rect.y + top;
+    const hasTouch = touchRef.current.x > 0 && touchRef.current.y > 0;
+    const centerX = hasTouch ? touchRef.current.x : rect.x + left + iconSize / 2;
+    const globalTop = hasTouch ? touchRef.current.y - iconSize / 2 : rect.y + top;
     const cardWidth = Math.min(300, Math.max(0, windowWidth - 16));
     const estimatedHeight = 58 + dayRows.length * 42 + 48;
     const above = globalTop > estimatedHeight + 16;
     const cardLeft = Math.max(8, Math.min(windowWidth - cardWidth - 8, centerX - cardWidth / 2));
+    const minTop = 56;
+    const maxTop = Math.max(minTop, windowHeight - estimatedHeight - 16);
     const cardTop = above
-      ? Math.max(8, globalTop - estimatedHeight - 6)
-      : Math.min(Math.max(8, windowHeight - estimatedHeight - 12), globalTop + iconSize + 6);
+      ? Math.max(minTop, globalTop - estimatedHeight - 6)
+      : Math.min(maxTop, globalTop + iconSize + 6);
     setPopover({
       day,
       rows: dayRows,

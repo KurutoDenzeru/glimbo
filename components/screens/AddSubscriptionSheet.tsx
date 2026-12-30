@@ -13,11 +13,12 @@ import {
   View,
 } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
+import { IconPickerPage } from '@/components/IconPicker';
 import { InlinePicker } from '@/components/native/InlinePicker';
 import { ThemeSegmentedControl } from '@/components/ThemeSegmentedControl';
 import { useApp } from '@/lib/app-context';
 import { CUSTOM_BRAND_COLORS, pickBrandImage } from '@/lib/brand-image';
-import { BRANDS, findBrandById } from '@/lib/catalog';
+import { findBrandById } from '@/lib/catalog';
 import {
   BILLING_CYCLES,
   CYCLE_LABELS,
@@ -64,14 +65,10 @@ export function AddSubscriptionSheet() {
   const [notes, setNotes] = useState('');
   const [reminderMode, setReminderMode] = useState<SubscriptionInput['reminderMode']>('both');
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [pickingIcon, setPickingIcon] = useState(false);
   const styles = createStyles(colors, settings);
   const showCategory = !brandId || brandId === 'custom';
   const custom = brandId === 'custom';
-  const iconOptions = [
-    { value: 'auto', label: 'Automatic' },
-    ...BRANDS.map((brand) => ({ value: brand.id, label: brand.name })),
-    { value: 'custom', label: 'Custom' },
-  ];
   const currencyOptions = CURRENCIES.map((item) => ({
     value: item,
     label: CURRENCY_LABELS[item],
@@ -87,6 +84,23 @@ export function AddSubscriptionSheet() {
     if (closing.current) return;
     closing.current = true;
     router.back();
+  }
+
+  function applyIcon(value: string) {
+    if (value === 'auto') {
+      setBrandId(null);
+      return;
+    }
+    if (value === 'custom') {
+      setBrandId('custom');
+      return;
+    }
+    const brand = findBrandById(value);
+    setBrandId(value);
+    if (brand) {
+      setName(brand.name);
+      setCategory(brand.category);
+    }
   }
 
   async function handleSave() {
@@ -135,13 +149,28 @@ export function AddSubscriptionSheet() {
     <View style={styles.root}>
       <BottomSheet
         index={0}
-        snapPoints={['96%']}
+        snapPoints={['90%']}
         enableDynamicSizing={false}
         enablePanDownToClose
         backgroundStyle={{ backgroundColor: colors.background }}
         onClose={closeSheet}
       >
         <BottomSheetView style={[styles.sheet, { backgroundColor: colors.background }]}>
+          {pickingIcon ? (
+            <IconPickerPage
+              value={brandId ?? 'auto'}
+              name={name}
+              category={category}
+              brandImage={brandImage}
+              brandColor={brandColor}
+              onClose={() => setPickingIcon(false)}
+              onSelect={(value) => {
+                applyIcon(value);
+                setPickingIcon(false);
+              }}
+            />
+          ) : (
+            <>
           <View style={[styles.header, layout.isWide && styles.centered]}>
             <Pressable
               accessibilityRole="button"
@@ -178,7 +207,15 @@ export function AddSubscriptionSheet() {
             ) : null}
 
             <EditorSection title="Service Information">
-              <View style={styles.identityRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change icon"
+                onPress={() => {
+                  tapHaptic();
+                  setPickingIcon(true);
+                }}
+                style={({ pressed }) => [styles.identityRow, pressed && { opacity: 0.65 }]}
+              >
                 <BrandIcon
                   name={name || 'New'}
                   brandId={brandId}
@@ -191,29 +228,23 @@ export function AddSubscriptionSheet() {
                   <Text style={styles.identityName}>{name || 'New subscription'}</Text>
                   <Text style={styles.mutedText}>{category}</Text>
                 </View>
-              </View>
-              <PickerRow label="Icon">
-                <InlinePicker
-                  value={brandId ?? 'auto'}
-                  options={iconOptions}
-                  onChange={(value) => {
-                    if (value === 'auto') {
-                      setBrandId(null);
-                      return;
-                    }
-                    if (value === 'custom') {
-                      setBrandId('custom');
-                      return;
-                    }
-                    const brand = findBrandById(value);
-                    setBrandId(value);
-                    if (brand) {
-                      setName(brand.name);
-                      setCategory(brand.category);
-                    }
+                <Text
+                  style={{
+                    color: colors.accent,
+                    fontSize: 12 * fontSizeScale(settings.fontSize),
+                    fontWeight: '600',
                   }}
-                />
-              </PickerRow>
+                >
+                  Change icon
+                </Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+              </Pressable>
+              <TextRow
+                label="Service Name"
+                value={name}
+                onChangeText={setName}
+                placeholder="Subscription name"
+              />
               {custom ? (
                 <View style={styles.row}>
                   <Text style={styles.rowLabel}>Custom image</Text>
@@ -233,12 +264,6 @@ export function AddSubscriptionSheet() {
                   </Pressable>
                 </View>
               ) : null}
-              <TextRow
-                label="Service Name"
-                value={name}
-                onChangeText={setName}
-                placeholder="Subscription name"
-              />
               <TextRow
                 label="Amount"
                 value={amount}
@@ -334,6 +359,8 @@ export function AddSubscriptionSheet() {
               />
             </EditorSection>
           </ScrollView>
+            </>
+          )}
         </BottomSheetView>
       </BottomSheet>
     </View>
@@ -404,7 +431,10 @@ function createStyles(colors: ThemeColors, settings: Pick<AppSettings, 'fontSize
   const regular = settings.dyslexicFont ? 'OpenDyslexic-Regular' : undefined;
   const bold = settings.dyslexicFont ? 'OpenDyslexic-Bold' : undefined;
   return StyleSheet.create({
-    root: { flex: 1, backgroundColor: colors.background },
+    root: {
+      flex: 1,
+      backgroundColor: Platform.OS === 'web' ? colors.background : 'transparent',
+    },
     sheet: { flex: 1 },
     centered: { width: '100%', maxWidth: 720, alignSelf: 'center' },
     centeredContent: { width: '100%', maxWidth: 720, alignSelf: 'center' },

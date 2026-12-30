@@ -1,4 +1,5 @@
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFoldable } from './foldable';
 
 export interface ResponsiveLayout {
@@ -13,12 +14,15 @@ export interface ResponsiveLayout {
   columns: 1 | 2;
   gutter: number;
   contentWidth: number;
+  topInset: number;
+  foldableTopPadding: number;
 }
 
 const MAX_CONTENT_WIDTH = 760;
 
 export function useResponsiveLayout(): ResponsiveLayout {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const foldable = useFoldable();
   const isLandscape = width > height;
   const isWide = width >= 768 || foldable.isPartiallyOpen;
@@ -36,5 +40,7 @@ export function useResponsiveLayout(): ResponsiveLayout {
     columns: isWide ? 2 : 1,
     gutter,
     contentWidth: Math.min(width - gutter * 2, MAX_CONTENT_WIDTH),
+    topInset: insets.top,
+    foldableTopPadding: foldable.isFoldable ? 18 : 0,
   };
 }

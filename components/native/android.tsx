@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/lib/app-context';
+import { useFoldable } from '@/lib/foldable';
 import { colorsFor } from '@/lib/theme';
 
 export interface AndroidPalette {
@@ -234,9 +235,12 @@ export function AndroidHost({
     ? (settings.highContrast ? DARK_HC_OVERRIDES : DARK_OVERRIDES)
     : (settings.highContrast ? LIGHT_HC_OVERRIDES : LIGHT_OVERRIDES);
   const insets = useSafeAreaInsets();
+  const foldable = useFoldable();
   const segments = useSegments();
   const inTabs = forceTopInset || segments[0] === '(tabs)';
-  const topInset = Math.max(insets.top, StatusBar.currentHeight ?? 0, 24);
+  const topInset =
+    Math.max(insets.top, StatusBar.currentHeight ?? 0, 24) +
+    (foldable.isFoldable ? 18 : 0);
   return (
     <View
       style={{

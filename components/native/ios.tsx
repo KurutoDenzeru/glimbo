@@ -3,6 +3,7 @@ import { AppText as Text } from '@/components/native/AppText.ios';
 import { buttonStyle, font, foregroundStyle, frame, padding } from '@expo/ui/swift-ui/modifiers';
 import type { ReactNode } from 'react';
 import { useApp } from '@/lib/app-context';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { colorsFor } from '@/lib/theme';
 
 export interface IosPalette {
@@ -84,11 +85,12 @@ export function IosHost({ children }: { children: ReactNode }) {
 
 export function IosSheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
   const palette = useIosPalette();
+  const layout = useResponsiveLayout();
   return (
     <HStack
       spacing={8}
       modifiers={[
-        padding({ top: 14, leading: 12, trailing: 16, bottom: 8 }),
+        padding({ top: 14 + layout.foldableTopPadding, leading: 12, trailing: 16, bottom: 8 }),
         frame({ maxWidth: 9999 }),
       ]}
     >

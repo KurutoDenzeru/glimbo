@@ -46,7 +46,7 @@ export function Page({
         styles.pageContent,
         {
           paddingHorizontal: layout.isCompact ? spacing.lg : spacing.xl,
-          paddingTop: topInset + spacing.lg,
+          paddingTop: topInset + spacing.lg + layout.foldableTopPadding,
           paddingBottom: Math.max(insets.bottom, 48),
         },
       ]}

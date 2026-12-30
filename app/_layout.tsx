@@ -2,7 +2,6 @@ import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Ionicons } from '@expo/vector-icons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Font from 'expo-font';
-import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as SystemUI from 'expo-system-ui';
@@ -36,15 +35,6 @@ function loadAppFonts(): Promise<void> {
   appFontsPromise ??= Font.loadAsync(APP_FONTS);
   return appFontsPromise;
 }
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
 
 function LockScreen() {
   const { scheme, settings, unlock } = useApp();
@@ -151,7 +141,6 @@ function RootNavigator() {
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: colors.background },
         headerShown: Platform.OS !== 'web',
-        statusBarStyle: scheme === 'dark' ? 'light' : 'dark',
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -166,13 +155,34 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="subscription/new"
-        options={{ title: 'Add subscription', headerShown: false, animation: 'slide_from_right' }}
+        options={{
+          title: 'Add subscription',
+          headerShown: false,
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
       />
       <Stack.Screen
         name="subscription/[id]/index"
-        options={{ title: 'Subscription', headerShown: false }}
+        options={{
+          title: 'Subscription',
+          headerShown: false,
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
       />
-      <Stack.Screen name="subscription/[id]/edit" options={{ title: 'Edit subscription' }} />
+      <Stack.Screen
+        name="subscription/[id]/edit"
+        options={{
+          title: 'Edit subscription',
+          headerShown: false,
+          presentation: 'transparentModal',
+          animation: 'fade',
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
+      />
       <Stack.Screen
         name="licenses/index"
         options={{

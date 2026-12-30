@@ -1,8 +1,39 @@
-import * as Notifications from 'expo-notifications';
+import { isRunningInExpoGo } from 'expo';
+import type * as NotificationsModule from 'expo-notifications';
 import { Platform } from 'react-native';
 import { parseISODate } from './billing';
 import { formatMoney } from './money';
 import type { Subscription } from '@/db/schema';
+
+type NotificationsApi = typeof NotificationsModule;
+let cachedNotifications: NotificationsApi | null | undefined;
+
+function notifications(): NotificationsApi | null {
+  if (Platform.OS === 'web' || isRunningInExpoGo()) return null;
+  if (cachedNotifications === undefined) {
+    try {
+      cachedNotifications = require('expo-notifications') as NotificationsApi;
+    } catch {
+      cachedNotifications = null;
+    }
+  }
+  return cachedNotifications;
+}
+
+export function configureNotificationHandler(): void {
+  const api = notifications();
+  if (!api) return;
+  api.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+configureNotificationHandler();
 
 export function notificationIdentifier(subscriptionId: number): string {
   return `renewal-${subscriptionId}`;
@@ -21,17 +52,19 @@ export function reminderDateFor(
 }
 
 export async function ensureNotificationPermission(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
-  const current = await Notifications.getPermissionsAsync();
+  const api = notifications();
+  if (!api) return false;
+  const current = await api.getPermissionsAsync();
   if (current.granted) return true;
-  const requested = await Notifications.requestPermissionsAsync();
+  const requested = await api.requestPermissionsAsync();
   return requested.granted;
 }
 
 export async function cancelSubscriptionNotification(subscriptionId: number): Promise<void> {
-  if (Platform.OS === 'web') return;
+  const api = notifications();
+  if (!api) return;
   try {
-    await Notifications.cancelScheduledNotificationAsync(notificationIdentifier(subscriptionId));
+    await api.cancelScheduledNotificationAsync(notificationIdentifier(subscriptionId));
   } catch {
     // No scheduled notification for this subscription.
   }
@@ -43,20 +76,22 @@ export async function scheduleSubscriptionNotification(
   hour: number,
   minute: number,
 ): Promise<boolean> {
+  const api = notifications();
+  if (!api) return false;
   await cancelSubscriptionNotification(subscription.id);
-  if (Platform.OS === 'web' || subscription.status !== 'active') return false;
+  if (subscription.status !== 'active') return false;
   if (subscription.reminderMode !== 'notification' && subscription.reminderMode !== 'both') return false;
   const triggerDate = reminderDateFor(subscription.nextRenewalDate, reminderDays, hour, minute);
   if (triggerDate.getTime() <= Date.now()) return false;
   const granted = await ensureNotificationPermission();
   if (!granted) return false;
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('renewals', {
+    await api.setNotificationChannelAsync('renewals', {
       name: 'Renewal reminders',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      importance: api.AndroidImportance.DEFAULT,
     });
   }
-  await Notifications.scheduleNotificationAsync({
+  await api.scheduleNotificationAsync({
     identifier: notificationIdentifier(subscription.id),
     content: {
       title: 'Upcoming renewal',
@@ -67,7 +102,7 @@ export async function scheduleSubscriptionNotification(
       data: { subscriptionId: subscription.id },
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      type: api.SchedulableTriggerInputTypes.DATE,
       date: triggerDate,
       channelId: Platform.OS === 'android' ? 'renewals' : undefined,
     },
@@ -81,9 +116,8 @@ export async function syncAllNotifications(
   hour: number,
   minute: number,
 ): Promise<void> {
-  if (Platform.OS === 'web') return;
+  if (!notifications()) return;
   for (const row of rows) {
     await scheduleSubscriptionNotification(row, reminderDays, hour, minute);
   }
 }
-

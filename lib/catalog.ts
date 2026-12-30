@@ -156,6 +156,84 @@ export const BRANDS: readonly BrandPreset[] = [
 
   { id: 'airbnb', name: 'Airbnb', category: 'Travel', color: '#FF385C' },
   { id: 'tripit', name: 'TripIt', category: 'Travel', color: '#00A1E4', aliases: ['TripIt Pro'] },
+
+  { id: 'google-workspace', name: 'Google Workspace', category: 'Software', color: '#FFFFFF', aliases: ['Google Workspace', 'G Suite'] },
+  { id: 'todoist', name: 'Todoist', category: 'Software', color: '#E44332' },
+  { id: 'trello', name: 'Trello', category: 'Software', color: '#0079BF' },
+  { id: 'asana', name: 'Asana', category: 'Software', color: '#F06A6A' },
+  { id: 'linear', name: 'Linear', category: 'Software', color: '#5E6AD2' },
+  { id: 'evernote', name: 'Evernote', category: 'Software', color: '#00A82D' },
+  { id: 'zoom', name: 'Zoom', category: 'Software', color: '#2D8CFF' },
+  { id: 'jira', name: 'Jira', category: 'Software', color: '#0052CC' },
+  { id: 'gitlab', name: 'GitLab', category: 'Software', color: '#FC6D26' },
+  { id: 'bitbucket', name: 'Bitbucket', category: 'Software', color: '#0052CC' },
+  { id: 'jetbrains', name: 'JetBrains', category: 'Software', color: '#000000', aliases: ['JetBrains All Products'] },
+  { id: 'docker', name: 'Docker', category: 'Software', color: '#2496ED' },
+  { id: 'postman', name: 'Postman', category: 'Software', color: '#FF6C37' },
+  { id: 'sentry', name: 'Sentry', category: 'Software', color: '#362D59' },
+  { id: 'railway', name: 'Railway', category: 'Software', color: '#0B0D0E' },
+  { id: 'supabase', name: 'Supabase', category: 'Software', color: '#3ECF8E' },
+  { id: 'netlify', name: 'Netlify', category: 'Software', color: '#00C7B7' },
+  { id: 'cloudflare', name: 'Cloudflare', category: 'Software', color: '#F38020' },
+  { id: 'namecheap', name: 'Namecheap', category: 'Software', color: '#DE3723' },
+  { id: 'grok', name: 'Grok', category: 'AI', color: '#111111', aliases: ['xAI', 'SuperGrok'] },
+  { id: 'deepseek', name: 'DeepSeek', category: 'AI', color: '#4D6BFE' },
+  { id: 'mistral', name: 'Mistral', category: 'AI', color: '#FF7000', aliases: ['Le Chat'] },
+  { id: 'huggingface', name: 'Hugging Face', category: 'AI', color: '#FFD21E' },
+  { id: 'runway', name: 'Runway', category: 'AI', color: '#111111' },
+  { id: 'elevenlabs', name: 'ElevenLabs', category: 'AI', color: '#000000' },
+  { id: 'suno', name: 'Suno', category: 'AI', color: '#111111' },
+  { id: 'gamma', name: 'Gamma', category: 'AI', color: '#7C3AED' },
+  { id: 'grammarly', name: 'Grammarly', category: 'AI', color: '#15C39A' },
+  { id: 'backblaze', name: 'Backblaze', category: 'Cloud', color: '#E21E29' },
+  { id: 'mega', name: 'Mega', category: 'Cloud', color: '#D9272E' },
+  { id: 'pcloud', name: 'pCloud', category: 'Cloud', color: '#26C6DA' },
+  { id: 'proton-drive', name: 'Proton Drive', category: 'Cloud', color: '#6D4AFF' },
+  { id: 'sync', name: 'Sync', category: 'Cloud', color: '#2C6BED' },
+  { id: 'twitch', name: 'Twitch', category: 'Entertainment & Media', color: '#9146FF' },
+  { id: 'crunchyroll', name: 'Crunchyroll', category: 'Entertainment & Media', color: '#F47521' },
+  { id: 'soundcloud', name: 'SoundCloud', category: 'Music', color: '#FF5500' },
+  { id: 'deezer', name: 'Deezer', category: 'Music', color: '#A238FF' },
+  { id: 'pandora', name: 'Pandora', category: 'Music', color: '#3668FF' },
+  { id: 'ea-play', name: 'EA Play', category: 'Gaming', color: '#000000' },
+  { id: 'ubisoft', name: 'Ubisoft', category: 'Gaming', color: '#0070FF', aliases: ['Ubisoft+'] },
+  { id: 'steam', name: 'Steam', category: 'Gaming', color: '#171A21' },
+  { id: 'myfitnesspal', name: 'MyFitnessPal', category: 'Wellness', color: '#00B4FF' },
+  { id: 'whoop', name: 'Whoop', category: 'Wellness', color: '#000000' },
+  { id: 'oura', name: 'Oura', category: 'Wellness', color: '#111111' },
+  { id: 'noom', name: 'Noom', category: 'Wellness', color: '#F4A261' },
+  { id: 'classpass', name: 'ClassPass', category: 'Wellness', color: '#00B2A9' },
+  { id: 'skillshare', name: 'Skillshare', category: 'Learning', color: '#00FF84' },
+  { id: 'masterclass', name: 'MasterClass', category: 'Learning', color: '#E51937' },
+  { id: 'udemy', name: 'Udemy', category: 'Learning', color: '#A435F0' },
+  { id: 'brilliant', name: 'Brilliant', category: 'Learning', color: '#1B6EF3' },
+  { id: 'babbel', name: 'Babbel', category: 'Learning', color: '#FF7A00' },
+  { id: 'bloomberg', name: 'Bloomberg', category: 'News', color: '#000000' },
+  { id: 'atlantic', name: 'The Atlantic', category: 'News', color: '#000000' },
+  { id: 'wired', name: 'Wired', category: 'News', color: '#000000' },
+  { id: 'verge', name: 'The Verge', category: 'News', color: '#000000' },
+  { id: 'guardian', name: 'The Guardian', category: 'News', color: '#052962' },
+  { id: 'scribd', name: 'Scribd', category: 'Reading', color: '#1E7E34' },
+  { id: 'blinkist', name: 'Blinkist', category: 'Reading', color: '#2CE080' },
+  { id: 'everand', name: 'Everand', category: 'Reading', color: '#1E7E34' },
+  { id: 'uber-eats', name: 'Uber Eats', category: 'Delivery', color: '#06C167' },
+  { id: 'grubhub', name: 'Grubhub', category: 'Delivery', color: '#FF8000' },
+  { id: 'hellofresh', name: 'HelloFresh', category: 'Delivery', color: '#91C11E' },
+  { id: 'blue-apron', name: 'Blue Apron', category: 'Delivery', color: '#0A5C8A' },
+  { id: 'expedia', name: 'Expedia', category: 'Travel', color: '#00355F' },
+  { id: 'hopper', name: 'Hopper', category: 'Travel', color: '#FF6B00' },
+  { id: 'clear', name: 'Clear', category: 'Travel', color: '#00AEEF' },
+  { id: 'priority-pass', name: 'Priority Pass', category: 'Travel', color: '#003B5C' },
+  { id: 'bitwarden', name: 'Bitwarden', category: 'Utilities', color: '#175DDC' },
+  { id: 'dashlane', name: 'Dashlane', category: 'Utilities', color: '#0E353D' },
+  { id: 'proton-vpn', name: 'Proton VPN', category: 'Utilities', color: '#6D4AFF' },
+  { id: 'mullvad', name: 'Mullvad', category: 'Utilities', color: '#E00000' },
+  { id: 'target-circle', name: 'Target Circle', category: 'Shopping', color: '#CC0000' },
+  { id: 'sams-club', name: "Sam's Club", category: 'Shopping', color: '#0067A0' },
+  { id: 'ebay', name: 'eBay', category: 'Shopping', color: '#E53238' },
+  { id: 'etsy', name: 'Etsy', category: 'Shopping', color: '#F1641E' },
+  { id: 'temu', name: 'Temu', category: 'Shopping', color: '#FB7701' },
+  { id: 'shein', name: 'Shein', category: 'Shopping', color: '#000000' },
 ] as const;
 
 function normalize(value: string): string {
@@ -187,4 +265,13 @@ export function brandsForCategory(categoryLabel: string): BrandPreset[] {
   if (categoryLabel === 'All') return [...BRANDS];
   const label = normalizeCategory(categoryLabel);
   return BRANDS.filter((brand) => brand.category === label);
+}
+
+export function searchBrands(query: string): BrandPreset[] {
+  const terms = normalize(query).split(' ').filter(Boolean);
+  if (terms.length === 0) return [...BRANDS];
+  return BRANDS.filter((brand) => {
+    const haystack = normalize([brand.name, brand.category, ...(brand.aliases ?? [])].join(' '));
+    return terms.every((term) => haystack.includes(term));
+  });
 }

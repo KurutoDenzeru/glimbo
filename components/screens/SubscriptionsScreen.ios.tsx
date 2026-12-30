@@ -64,7 +64,7 @@ export function SubscriptionsScreen() {
           spacing={0}
           modifiers={[
             frame({ maxWidth: 9999 }),
-            padding({ top: 4, leading: layout.gutter, trailing: layout.gutter, bottom: 8 }),
+            padding({ top: 4 + layout.foldableTopPadding, leading: layout.gutter, trailing: layout.gutter, bottom: 8 }),
           ]}
         >
           <Image

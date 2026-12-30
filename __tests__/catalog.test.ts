@@ -5,6 +5,7 @@ import {
   findBrandByName,
   getCategory,
   normalizeCategory,
+  searchBrands,
 } from '@/lib/catalog';
 
 describe('normalizeCategory', () => {
@@ -59,5 +60,18 @@ describe('getCategory', () => {
   it('returns icon and color metadata with an Other fallback', () => {
     expect(getCategory('AI').icon).toBe('creation');
     expect(getCategory('Unknown value').label).toBe('Other');
+  });
+});
+
+describe('searchBrands', () => {
+  it('matches names, aliases, and categories', () => {
+    expect(searchBrands('openai').map((brand) => brand.id)).toContain('chatgpt');
+    expect(searchBrands('youtube premium').map((brand) => brand.id)).toContain('youtube-premium');
+    expect(searchBrands('music').map((brand) => brand.id)).toContain('spotify');
+  });
+
+  it('returns every brand for an empty query and none for a miss', () => {
+    expect(searchBrands('  ')).toHaveLength(BRANDS.length);
+    expect(searchBrands('zzzz')).toEqual([]);
   });
 });

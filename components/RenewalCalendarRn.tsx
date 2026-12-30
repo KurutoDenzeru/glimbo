@@ -132,6 +132,8 @@ export function RenewalCalendar({
     outputRange: [0, flapMax * 0.55, flapMax, flapMax * 0.55, 0],
     extrapolate: 'clamp',
   });
+  const forwardFlapTop = Animated.subtract(peelHeight, flapHeight);
+  const backwardFoldTop = Animated.subtract(foldHeight, peelHeight);
   const flapOpacity = flip.interpolate({
     inputRange: [0, 0.06, 0.94, 1],
     outputRange: [0, 1, 1, 0],
@@ -219,9 +221,9 @@ export function RenewalCalendar({
                   pointerEvents="none"
                   style={[
                     styles.peelFlap,
-                    styles.peelFlapBottom,
+                    styles.peelFlapTop,
                     {
-                      top: peelHeight,
+                      top: forwardFlapTop,
                       height: flapHeight,
                       opacity: flapOpacity,
                       backgroundColor: colors.surface,
@@ -273,9 +275,9 @@ export function RenewalCalendar({
                   pointerEvents="none"
                   style={[
                     styles.peelFlap,
-                    styles.peelFlapTop,
+                    styles.peelFlapBottom,
                     {
-                      bottom: peelHeight,
+                      top: backwardFoldTop,
                       height: flapHeight,
                       opacity: flapOpacity,
                       backgroundColor: colors.surface,
@@ -289,8 +291,9 @@ export function RenewalCalendar({
                   pointerEvents="none"
                   style={[
                     styles.peelLip,
+                    styles.peelLipTop,
                     {
-                      bottom: peelHeight,
+                      top: backwardFoldTop,
                       opacity: lipOpacity,
                       backgroundColor: colors.surface,
                       borderColor: colors.hairline,
@@ -599,14 +602,21 @@ function createStyles(colors: ThemeColors) {
       elevation: 5,
     },
     peelFlapBottom: {
+      borderTopWidth: 1,
+      borderBottomWidth: 0,
       borderBottomLeftRadius: 22,
       borderBottomRightRadius: 22,
     },
     peelFlapTop: {
-      borderTopWidth: 1,
       borderBottomWidth: 0,
       borderTopLeftRadius: 22,
       borderTopRightRadius: 22,
+    },
+    peelLipTop: {
+      borderTopWidth: 1,
+      borderBottomWidth: 0,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
     },
     shade: {
       position: 'absolute',

@@ -146,8 +146,8 @@ export function RenewalCalendar({
   const flapHeight =
     Math.min(150, foldHeight * 0.36) * Math.max(0, Math.sin(Math.PI * peel));
   const flapY = forward
-    ? peelHeight
-    : Math.max(0, foldHeight - peelHeight - flapHeight);
+    ? Math.max(0, peelHeight - flapHeight)
+    : Math.max(0, foldHeight - peelHeight);
 
   return (
     <VStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useResponsiveLayout } from '@/lib/responsive';
 import { useWebColors } from '@/lib/web-theme';
 import { radius, type ThemeColors } from '@/lib/theme';
 
@@ -17,10 +18,11 @@ export function StickyHeader({
   maxWidth = 560,
 }: StickyHeaderProps) {
   const colors = useWebColors();
+  const layout = useResponsiveLayout();
   const styles = createStyles(colors);
 
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingTop: 8 + layout.foldableTopPadding }]}>
       <View style={[styles.inner, { maxWidth }]}>
         <Pressable
           accessibilityRole="button"
