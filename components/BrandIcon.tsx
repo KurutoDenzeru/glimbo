@@ -1,4 +1,5 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import { Ionicons } from '@expo/vector-icons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
@@ -216,13 +217,18 @@ export function BrandIcon({
   const mappedSlug = simpleSlug ?? (brand && !custom ? simpleIconSlug(brand.id) : null);
   const simpleMeta = simpleEntry ?? (mappedSlug ? simpleIconMeta(mappedSlug) : undefined);
   const simpleHex = simpleMeta?.hex ?? null;
+  const autoPlaceholder =
+    !brandId && !brand && (!name || name === 'New' || name === 'New subscription');
   const categoryInfo = getCategory(category ?? brand?.category);
   const tile = simpleHex ? simpleIconTile(simpleHex, scheme) : null;
-  const background =
-    tile?.background ??
-    brandColor ??
-    brand?.color ??
-    (scheme === 'dark' ? categoryInfo.darkColor : categoryInfo.color);
+  const background = autoPlaceholder
+    ? scheme === 'dark'
+      ? '#2A2A2E'
+      : '#ECECEA'
+    : (tile?.background ??
+      brandColor ??
+      brand?.color ??
+      (scheme === 'dark' ? categoryInfo.darkColor : categoryInfo.color));
   const visual: Visual = brand
     ? (BRAND_VISUALS[brand.id] ?? { kind: 'mci', name: categoryInfo.icon })
     : { kind: 'mci', name: categoryInfo.icon };
@@ -257,6 +263,14 @@ export function BrandIcon({
     );
   } else if (simpleIcon) {
     glyph = <SvgXml xml={simpleIcon} width={iconSize} height={iconSize} />;
+  } else if (autoPlaceholder) {
+    glyph = (
+      <Ionicons
+        name="sparkles"
+        size={iconSize}
+        color={scheme === 'dark' ? '#F5F5F3' : '#111111'}
+      />
+    );
   } else if (visual.kind === 'fa6') {
     glyph = (
       <FontAwesome6

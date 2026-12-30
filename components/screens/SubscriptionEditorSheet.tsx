@@ -230,7 +230,7 @@ export function SubscriptionEditorSheet({
                     style={({ pressed }) => [styles.identityRow, pressed && { opacity: 0.65 }]}
                   >
                     <BrandIcon
-                      name={name || 'New'}
+                      name={name}
                       brandId={brandId}
                       brandImage={brandImage}
                       brandColor={brandColor}

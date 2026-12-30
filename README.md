@@ -8,6 +8,13 @@
 
 Local-first subscription tracker for iOS, Android, and web. Track renewals, spending, and provider icons with native Expo UI, calendar sync, local reminders, and no account or server.
 
+## 📸 Screenshots
+
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/home-ios.png" width="280" alt="Glimbo Dashboard on iOS"> | <img src="docs/screenshots/home-android.png" width="280" alt="Glimbo Dashboard on Android"> |
+| <img src="docs/screenshots/add-ios.png" width="280" alt="Add subscription on iOS"> | <img src="docs/screenshots/add-android.png" width="280" alt="Add subscription on Android"> |
+
 ## ⚡ Getting Started
 
 Clone the repo, install dependencies, and start Expo:
