@@ -8,18 +8,7 @@
 [![Platforms](https://shieldcn.dev/badge/platforms-iOS%20%7C%20Android%20%7C%20Web-0e7c66.svg?variant=branded&size=xs&logo=expo)](#-getting-started)
 [![Apache-2.0](https://shieldcn.dev/badge/license-Apache--2.0-2563eb.svg?variant=branded&size=xs&logo=opensourceinitiative)](./LICENSE)
 
-Local-first subscription tracker for iOS, Android, and web. Track renewals, spending, and provider icons with native Expo UI, calendar sync, local reminders, home screen widgets, and no account or server.
-
-## 📸 Screenshots
-
-| iOS | Android |
-| --- | --- |
-| <img src="docs/screenshots/home-ios.webp" width="280" alt="Glimbo Dashboard on iOS"> | <img src="docs/screenshots/home-android.webp" width="280" alt="Glimbo Dashboard on Android"> |
-| <img src="docs/screenshots/add-ios.webp" width="280" alt="Add subscription on iOS"> | <img src="docs/screenshots/add-android.webp" width="280" alt="Add subscription on Android"> |
-
-## 🧩 Widgets
-
-<img src="docs/widgets.webp" alt="Glimbo home screen widgets on iOS and Android" width="100%">
+Local-first subscription tracker for iOS, Android, and web. Track renewals, spending, and provider icons with native Expo UI, calendar sync, local reminders, and no account or server.
 
 ## ⚡ Getting Started
 
@@ -40,6 +29,13 @@ Create a native development build when you need native modules:
 bunx expo run:ios
 bunx expo run:android
 ```
+
+## 📸 Screenshots
+
+| iOS | Android |
+| --- | --- |
+| <img src="docs/screenshots/home-ios-frame.webp" width="280" alt="Glimbo Dashboard on iPhone 18 Pro Max"> | <img src="docs/screenshots/home-android-frame.webp" width="280" alt="Glimbo Dashboard on Pixel 7"> |
+| <img src="docs/screenshots/add-ios-frame.webp" width="280" alt="Add subscription on iPhone 18 Pro Max"> | <img src="docs/screenshots/add-android-frame.webp" width="280" alt="Add subscription on Pixel 7"> |
 
 ## 🤝🏻 Contributing
 
