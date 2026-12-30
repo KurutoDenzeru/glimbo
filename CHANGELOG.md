@@ -5,9 +5,8 @@ All notable changes to Glimbo are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Glimbo is a local-first subscription tracker for iOS, Android, and web.
-It keeps subscriptions, renewals, spending totals, provider icons, reminders,
-and backups on the device. No account, server, or telemetry is required.
+Glimbo is a private subscription tracker for iPhone, iPad, Android, and web.
+Your subscriptions, renewals, and spending stay on your device.
 
 ## [0.1.0] - 2026-12-31
 
@@ -15,55 +14,42 @@ First release.
 
 ### Added
 
-- Dashboard with monthly total, renewal calendar, upcoming renewals, and sorting.
-- Page-flip calendar with binding rings, drag-to-reschedule, day details, and month summary.
-- Native iOS SwiftUI and Android Jetpack Compose controls through Expo UI.
-- Native tabs on iOS and Android, plus an adaptive sidebar and dock on web.
-- Subscription list with active and cancelled filters and searchable details.
-- Unified Add and Edit subscription sheet with inline validation.
-- Subscription cancel, reactivate, move to Trash, restore, and delete forever actions.
-- Trash with 7 day, 2 week, 30 day, and 90 day auto-delete retention and Empty trash.
-- 216 curated brands plus the full 3,480 icon Simple Icons CDN catalog.
-- Cached Simple Icons SVGs with official brand colors, contrast-safe tile backgrounds, and alphabetical sorting.
-- Insights with category totals, six-month forecast, spend chart, and largest subscriptions.
-- One-way device calendar sync with event creation, updates, and missing-event recovery.
-- Local renewal notifications with configurable lead days and reminder time.
-- Onboarding with locale detection, currency, time format, notifications, app lock, and calendar setup.
-- App lock with biometrics or device passcode.
-- Appearance settings: system, light, dark, high contrast, dyslexic font, font size, reduce motion, and haptics.
-- Preference settings: first day of week, currency, time format, default billing cycle, category, reminder mode, and sort order.
+- A home dashboard with monthly spending, renewals, and upcoming charges.
+- A paper-style calendar with month turns, drag-to-reschedule, day details, and month summaries.
+- Subscription lists with active and cancelled filters.
+- One simple form for adding and editing subscriptions.
+- Cancel, reactivate, move to Trash, restore, and delete forever actions.
+- Trash with automatic cleanup after 7 days, 2 weeks, 30 days, or 90 days.
+- Thousands of brand icons in their real colors, saved for offline use.
+- Charts for spending by category, next six months, and largest subscriptions.
+- One-way calendar sync and local renewal reminders.
+- A first-launch setup flow for language, currency, time format, reminders, app lock, and calendar.
+- App lock with Face ID, Touch ID, or device passcode.
+- Light and dark modes, high contrast, larger text, dyslexia-friendly font, reduced motion, and haptic feedback.
+- Defaults for new subscriptions, first day of week, sort order, and reminder style.
 - Backup export and import, onboarding replay, and Delete all data.
-- About section with app links, version details, and open source license notices.
-- Home screen widgets and splash screen support.
-- Foldable hinge support and responsive layouts for phones, tablets, and landscape.
-- Local SQLite storage with migrations and price history.
-- Jest test suite covering billing, calendar math, validation, backup, settings, and catalog behavior.
+- About page with links, version details, and open source licenses.
+- Home screen widgets, splash screen, and layouts for phones, tablets, foldables, and landscape.
+- Simple price history tracking.
 
 ### Changed
 
-- Rebuilt the app from the earlier social battery tracker into Glimbo.
-- Replaced Tailwind and NativeWind with React Native `StyleSheet` and Expo UI.
-- Replaced Drizzle with direct `expo-sqlite` queries.
-- Unified Add and Edit subscription flows into one shared editor.
-- Removed Plan or tag and Notes fields from subscription editing.
-- Replaced custom day popover with Expo UI `Popover` on iOS.
-- Moved icon selection into a full-page grid picker.
-- Adopted Bun project scripts with `bunx --bun`.
+- Rebuilt Glimbo as a subscription tracker with a new look and feel.
+- Used native controls on iOS and Android and a custom layout on web.
+- Simplified subscription forms and removed plan tags and notes.
+- Moved icon picking into a full-page searchable grid.
 
 ### Fixed
 
-- Fixed Expo Go crashes from unsupported native modules.
-- Guarded Expo Go notification and widget imports.
-- Fixed status bar contrast in light and dark themes.
-- Fixed Add subscription close and save double-pop behavior.
-- Fixed calendar page curl direction, timing, and fold lip.
-- Fixed day popover anchoring and dismissal.
-- Added foldable top spacing for iPhone Duo and Android foldables.
-- Fixed light and dark contrast for icons and controls.
-- Removed redundant Other settings and Price history sections from Edit subscription.
+- Fixed crashes when opening Glimbo in Expo Go.
+- Fixed status bar icons in light and dark modes.
+- Fixed the calendar page turn and day popover behavior.
+- Fixed adding a subscription and closing the form.
+- Fixed spacing on foldable phones.
+- Fixed icon and button contrast in light and dark modes.
 
 ### Security
 
-- All subscription data, icons, and backups stay on the device.
-- No account, server, analytics, or telemetry.
-- Calendar sync is one-way from Glimbo to the device calendar.
+- All data stays on the device.
+- No account, server, ads, or tracking.
+- Calendar sync only writes to the device calendar.
