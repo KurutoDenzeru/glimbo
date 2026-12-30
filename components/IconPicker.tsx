@@ -86,18 +86,6 @@ export function IconPickerPage({
           },
         ]
       : []),
-    ...(!search || 'custom'.includes(search)
-      ? [
-          {
-            id: 'custom',
-            label: 'Custom',
-            brandId: 'custom',
-            category,
-            brandImage,
-            brandColor,
-          },
-        ]
-      : []),
     ...brandOptions,
   ];
   const visibleOptions = options.slice(0, visibleCount);
@@ -119,6 +107,18 @@ export function IconPickerPage({
           <Ionicons name="chevron-back" size={22} color={colors.ink} />
         </Pressable>
         <Text style={styles.pageTitle}>Choose an icon</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add custom icon"
+          onPress={() => {
+            tapHaptic();
+            onSelect('custom');
+          }}
+          style={({ pressed }) => [styles.customButton, pressed && { opacity: 0.65 }]}
+        >
+          <Ionicons name="add" size={16} color={colors.accent} />
+          <Text style={styles.customButtonLabel}>Add custom</Text>
+        </Pressable>
       </View>
       <View style={styles.pageSearch}>
         <View style={styles.searchBox}>
@@ -178,18 +178,24 @@ export function IconPickerPage({
                   pressed && { opacity: 0.65 },
                 ]}
               >
-                <BrandIcon
-                  name={
-                    option.brandId && option.brandId !== 'custom'
-                      ? option.label
-                      : name || 'New'
-                  }
-                  brandId={option.brandId}
-                  brandImage={option.brandImage}
-                  brandColor={option.brandColor}
-                  category={option.category}
-                  size={40}
-                />
+                {option.id === 'auto' ? (
+                  <View style={styles.autoTile}>
+                    <Ionicons name="sparkles" size={20} color={colors.accent} />
+                  </View>
+                ) : (
+                  <BrandIcon
+                    name={
+                      option.brandId && option.brandId !== 'custom'
+                        ? option.label
+                        : name || 'New'
+                    }
+                    brandId={option.brandId}
+                    brandImage={option.brandImage}
+                    brandColor={option.brandColor}
+                    category={option.category}
+                    size={40}
+                  />
+                )}
                 <Text
                   numberOfLines={2}
                   style={[styles.optionLabel, selected && styles.optionLabelSelected]}
@@ -229,10 +235,36 @@ function createStyles(colors: ThemeColors, settings: Pick<AppSettings, 'fontSize
       justifyContent: 'center',
     },
     pageTitle: {
+      flex: 1,
       color: colors.ink,
       fontSize: 18 * scale,
       fontWeight: '700',
       fontFamily: bold,
+    },
+    customButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderRadius: radius.full,
+      backgroundColor: colors.accentSoft,
+    },
+    customButtonLabel: {
+      color: colors.accent,
+      fontSize: 12 * scale,
+      fontWeight: '600',
+      fontFamily: bold,
+    },
+    autoTile: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accentSoft,
+      borderWidth: 1,
+      borderColor: colors.hairline,
     },
     pageSearch: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
     pageContent: { paddingHorizontal: spacing.lg, paddingBottom: 40 },
