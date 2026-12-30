@@ -7,6 +7,14 @@ import {
   toISODate,
   type BillingCycle,
 } from './billing';
+import type { WeekStart } from './validation';
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEKDAYS_SUNDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function weekdayLabels(weekStartsOn: WeekStart): string[] {
+  return weekStartsOn === 'sunday' ? WEEKDAYS_SUNDAY : WEEKDAYS;
+}
 
 export interface CalendarDay {
   iso: string;
@@ -45,9 +53,13 @@ export function monthTitle(cursor: MonthCursor): { month: string; year: string }
   };
 }
 
-export function buildMonthGrid(cursor: MonthCursor, today: string): CalendarDay[] {
+export function buildMonthGrid(
+  cursor: MonthCursor,
+  today: string,
+  weekStartsOn: WeekStart = 'monday',
+): CalendarDay[] {
   const first = new Date(cursor.year, cursor.month, 1);
-  const offset = (first.getDay() + 6) % 7;
+  const offset = weekStartsOn === 'sunday' ? first.getDay() : (first.getDay() + 6) % 7;
   const daysInMonth = new Date(cursor.year, cursor.month + 1, 0).getDate();
   const cellCount = Math.ceil((offset + daysInMonth) / 7) * 7;
   const days: CalendarDay[] = [];

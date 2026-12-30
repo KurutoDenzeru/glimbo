@@ -13,6 +13,11 @@ import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Subscription } from '@/db/schema';
 import { useApp } from '@/lib/app-context';
+import {
+  CALENDAR_FLAP_MAX,
+  CALENDAR_FLAP_RATIO,
+  CALENDAR_FLIP_MS,
+} from '@/lib/calendar-flip';
 import { tapHaptic } from '@/lib/haptics';
 import {
   buildMonthGrid,
@@ -20,15 +25,15 @@ import {
   monthTitle,
   renewalsInMonth,
   shiftMonth,
+  weekdayLabels,
   type MonthCursor,
 } from '@/lib/calendar-view';
 import { useWebColors } from '@/lib/web-theme';
 import { radius, type ThemeColors } from '@/lib/theme';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const CELL_HEIGHT = 54;
-const FLIP_DURATION = 900;
+
 
 export interface RenewalCalendarProps {
   subscriptions: Subscription[];
@@ -87,7 +92,7 @@ export function RenewalCalendar({
     requestAnimationFrame(() => {
       Animated.timing(flip, {
         toValue: 1,
-        duration: FLIP_DURATION,
+        duration: CALENDAR_FLIP_MS,
         easing: Easing.inOut(Easing.cubic),
         useNativeDriver: false,
       }).start(() => {
@@ -126,7 +131,7 @@ export function RenewalCalendar({
     outputRange: [0, 1, 1, 0],
     extrapolate: 'clamp',
   });
-  const flapMax = Math.min(160, foldHeight * 0.36);
+  const flapMax = Math.min(CALENDAR_FLAP_MAX, foldHeight * CALENDAR_FLAP_RATIO);
   const flapHeight = flip.interpolate({
     inputRange: [0, 0.2, 0.5, 0.8, 1],
     outputRange: [0, flapMax * 0.55, flapMax, flapMax * 0.55, 0],
@@ -368,9 +373,11 @@ function CalendarPage({
   onMeasureHeight?: (height: number) => void;
 }) {
   const colors = useWebColors();
+  const { settings } = useApp();
   const styles = createStyles(colors);
   const title = monthTitle(cursor);
-  const days = buildMonthGrid(cursor, today);
+  const days = buildMonthGrid(cursor, today, settings.weekStartsOn);
+  const weekdays = weekdayLabels(settings.weekStartsOn);
   const renewals = renewalsInMonth(subscriptions, cursor);
   const currentMonth = monthOf(today);
   const isCurrentMonth = cursor.year === currentMonth.year && cursor.month === currentMonth.month;
@@ -430,7 +437,7 @@ function CalendarPage({
       </View>
 
       <View style={styles.weekRow}>
-        {WEEKDAYS.map((weekday) => (
+        {weekdays.map((weekday) => (
           <Text key={weekday} style={styles.weekday}>
             {weekday}
           </Text>

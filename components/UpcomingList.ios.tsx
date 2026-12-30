@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import { BrandIcon } from '@/components/BrandIcon';
 import { iosSecondary, useIosPalette } from '@/components/native/ios';
+import { useApp } from '@/lib/app-context';
 import type { Subscription } from '@/db/schema';
 import {
   formatRenewalDay,
@@ -63,7 +64,8 @@ export function UpcomingList({
   month,
 }: UpcomingListProps) {
   const palette = useIosPalette();
-  const [sort, setSort] = useState<UpcomingSort>('date');
+  const { settings } = useApp();
+  const [sort, setSort] = useState<UpcomingSort>(settings.defaultSort);
   const source = month ? monthSchedule(subscriptions, today, month) : upcomingSchedule(subscriptions, today);
   const sorted = sortUpcoming(source, sort);
   const current = monthOf(today);

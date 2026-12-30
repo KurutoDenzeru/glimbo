@@ -20,6 +20,7 @@ import CheckIcon from '@expo/material-symbols/check.xml';
 import { useState } from 'react';
 import { BrandIcon } from '@/components/BrandIcon';
 import { useAndroidPalette } from '@/components/native/android';
+import { useApp } from '@/lib/app-context';
 import type { Subscription } from '@/db/schema';
 import {
   formatRenewalDay,
@@ -62,7 +63,8 @@ export function UpcomingList({
   month,
 }: UpcomingListProps) {
   const palette = useAndroidPalette();
-  const [sort, setSort] = useState<UpcomingSort>('date');
+  const { settings } = useApp();
+  const [sort, setSort] = useState<UpcomingSort>(settings.defaultSort);
   const [menuOpen, setMenuOpen] = useState(false);
   const source = month ? monthSchedule(subscriptions, today, month) : upcomingSchedule(subscriptions, today);
   const sorted = sortUpcoming(source, sort);

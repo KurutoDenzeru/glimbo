@@ -56,6 +56,11 @@ describe('daysUntil and renewalLabel', () => {
     expect(renewalLabel('2026-12-30', '2026-12-29')).toBe('Tomorrow');
     expect(renewalLabel('2027-01-08', '2026-12-29')).toBe('In 10 days');
   });
+
+  it('keeps whole-day counts across daylight-saving changes', () => {
+    expect(daysUntil('2026-03-09', '2026-03-07')).toBe(2);
+    expect(daysUntil('2026-11-02', '2026-10-31')).toBe(2);
+  });
 });
 
 describe('monthlyEquivalentCents', () => {

@@ -49,6 +49,13 @@ describe('month grid', () => {
     expect(grid).toHaveLength(42);
   });
 
+  it('supports a Sunday start', () => {
+    const grid = buildMonthGrid({ year: 2026, month: 11 }, '2026-12-17', 'sunday');
+    expect(grid[0]).toMatchObject({ iso: '2026-11-29', inMonth: false });
+    expect(grid[1]).toMatchObject({ iso: '2026-11-30', inMonth: false });
+    expect(grid[2]).toMatchObject({ iso: '2026-12-01', inMonth: true });
+  });
+
   it('shifts across year boundaries', () => {
     expect(shiftMonth({ year: 2026, month: 11 }, 1)).toEqual({ year: 2027, month: 0 });
     expect(shiftMonth({ year: 2026, month: 0 }, -1)).toEqual({ year: 2025, month: 11 });

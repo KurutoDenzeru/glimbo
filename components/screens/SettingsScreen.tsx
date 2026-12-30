@@ -6,17 +6,25 @@ import { BodyText, Button, Card, Chip, IconButton, Page, SectionTitle, Segmented
 import { useApp } from '@/lib/app-context';
 import { backupFilename } from '@/lib/backup';
 import { pickBackup, shareBackup } from '@/lib/data-transfer';
+import { BILLING_CYCLES, CYCLE_LABELS, type BillingCycle } from '@/lib/billing';
+import type { UpcomingSort } from '@/lib/calendar-view';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
 import { reminderTimeLabel } from '@/lib/settings';
 import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
+import { REMINDER_MODE_VALUES } from '@/db/schema';
 import {
   APPEARANCE_VALUES,
+  CATEGORIES,
   FONT_SIZE_LABELS,
   FONT_SIZE_VALUES,
+  REMINDER_MODE_LABELS,
   TIME_FORMAT_LABELS,
   TIME_FORMAT_VALUES,
+  WEEK_START_LABELS,
+  WEEK_START_VALUES,
   type Appearance,
   type TimeFormat,
+  type WeekStart,
 } from '@/lib/validation';
 import { appBuildVersion, appManifestId, appRuntimeVersion, appVersion } from '@/lib/version';
 import { useWebColors } from '@/lib/web-theme';
@@ -233,6 +241,21 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
             thumbColor="#FFFFFF"
           />
         </View>
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <BodyText weight="500">Haptics</BodyText>
+            <BodyText muted size={12}>
+              Use light taps and save feedback on supported devices.
+            </BodyText>
+          </View>
+          <Switch
+            accessibilityLabel="Haptics"
+            value={settings.haptics}
+            onValueChange={(value) => updateSettings({ haptics: value })}
+            trackColor={{ false: colors.hairline, true: colors.accent }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
       </Card>
 
       <Card style={section === 'security' ? undefined : styles.hidden}>
@@ -252,6 +275,66 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
             thumbColor="#FFFFFF"
           />
         </View>
+      </Card>
+
+      <Card style={section === 'preferences' ? undefined : styles.hidden}>
+        <SectionTitle icon="add-circle-outline">New subscriptions</SectionTitle>
+        <BodyText muted size={13}>
+          Defaults for the Add subscription form.
+        </BodyText>
+        <BodyText weight="500" size={13}>
+          Billing cycle
+        </BodyText>
+        <Select
+          value={settings.defaultBillingCycle}
+          options={BILLING_CYCLES.map((cycle) => ({
+            value: cycle,
+            label: CYCLE_LABELS[cycle],
+          }))}
+          onChange={(value) =>
+            updateSettings({ defaultBillingCycle: value as BillingCycle })
+          }
+          accessibilityLabel="Default billing cycle"
+        />
+        <BodyText weight="500" size={13}>
+          Category
+        </BodyText>
+        <Select
+          value={settings.defaultCategory}
+          options={CATEGORIES.map((category) => ({
+            value: category,
+            label: category,
+          }))}
+          onChange={(value) => updateSettings({ defaultCategory: value })}
+          accessibilityLabel="Default category"
+        />
+        <BodyText weight="500" size={13}>
+          Reminder mode
+        </BodyText>
+        <Select
+          value={settings.defaultReminderMode}
+          options={REMINDER_MODE_VALUES.map((mode) => ({
+            value: mode,
+            label: REMINDER_MODE_LABELS[mode],
+          }))}
+          onChange={(value) =>
+            updateSettings({ defaultReminderMode: value as typeof settings.defaultReminderMode })
+          }
+          accessibilityLabel="Default reminder mode"
+        />
+        <BodyText weight="500" size={13}>
+          Upcoming sort
+        </BodyText>
+        <Select
+          value={settings.defaultSort}
+          options={[
+            { value: 'date', label: 'By date' },
+            { value: 'price', label: 'By price' },
+            { value: 'name', label: 'By name' },
+          ]}
+          onChange={(value) => updateSettings({ defaultSort: value as UpcomingSort })}
+          accessibilityLabel="Default sort order"
+        />
       </Card>
 
       <Card style={section === 'preferences' ? undefined : styles.hidden}>
@@ -341,6 +424,17 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
         <BodyText muted size={13}>
           One-way sync: Glimbo writes renewal events to the calendar you pick.
         </BodyText>
+        <BodyText weight="500" size={13}>
+          First day of week
+        </BodyText>
+        <Segmented
+          value={settings.weekStartsOn}
+          options={WEEK_START_VALUES.map((value) => ({
+            value,
+            label: WEEK_START_LABELS[value],
+          }))}
+          onChange={(value) => updateSettings({ weekStartsOn: value as WeekStart })}
+        />
         <BodyText size={13}>
           {settings.calendarId
             ? calendarStatus === 'connected'

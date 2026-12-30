@@ -84,6 +84,18 @@ export const TIME_FORMAT_LABELS: Record<TimeFormat, string> = {
   '24h': '24-hour',
 };
 
+export const WEEK_START_VALUES = ['monday', 'sunday'] as const;
+export type WeekStart = (typeof WEEK_START_VALUES)[number];
+
+export function parseWeekStart(value: string | undefined): WeekStart {
+  return value === 'sunday' ? 'sunday' : 'monday';
+}
+
+export const WEEK_START_LABELS: Record<WeekStart, string> = {
+  monday: 'Monday',
+  sunday: 'Sunday',
+};
+
 export const FONT_SIZE_VALUES = ['small', 'medium', 'large'] as const;
 export type FontSize = (typeof FONT_SIZE_VALUES)[number];
 

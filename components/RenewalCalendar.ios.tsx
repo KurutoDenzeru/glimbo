@@ -36,6 +36,11 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { CalendarIconLayer } from '@/components/CalendarIconLayer';
 import { useIosPalette, type IosPalette } from '@/components/native/ios';
 import { useApp } from '@/lib/app-context';
+import {
+  CALENDAR_FLAP_MAX,
+  CALENDAR_FLAP_RATIO,
+  CALENDAR_FLIP_MS,
+} from '@/lib/calendar-flip';
 import { tapHaptic } from '@/lib/haptics';
 import type { Subscription } from '@/db/schema';
 import {
@@ -44,13 +49,13 @@ import {
   monthTitle,
   renewalsInMonth,
   shiftMonth,
+  weekdayLabels,
   type CalendarDay,
   type MonthCursor,
 } from '@/lib/calendar-view';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-const FLIP_MS = 900;
+
 
 interface RenewalCalendarProps {
   subscriptions: Subscription[];
@@ -125,7 +130,7 @@ export function RenewalCalendar({
       setPhase('idle');
       setPeel(0);
       tapHaptic();
-    }, FLIP_MS + 60);
+    }, CALENDAR_FLIP_MS + 60);
   }
 
   function changeMonth(delta: number) {
@@ -144,7 +149,8 @@ export function RenewalCalendar({
   const foldHeight = Math.max(240, pageHeight);
   const peelHeight = foldHeight * (forward ? 1 - peel : peel);
   const flapHeight =
-    Math.min(150, foldHeight * 0.36) * Math.max(0, Math.sin(Math.PI * peel));
+    Math.min(CALENDAR_FLAP_MAX, foldHeight * CALENDAR_FLAP_RATIO) *
+    Math.max(0, Math.sin(Math.PI * peel));
   const flapY = forward
     ? Math.max(0, peelHeight - flapHeight)
     : Math.max(0, foldHeight - peelHeight);
@@ -318,10 +324,12 @@ function CalendarPage({
   onNext: () => void;
   onToday: () => void;
 }) {
+  const { settings } = useApp();
   const title = monthTitle(cursor);
-  const days = buildMonthGrid(cursor, today);
+  const days = buildMonthGrid(cursor, today, settings.weekStartsOn);
+  const weekdays = weekdayLabels(settings.weekStartsOn);
   const renewals = renewalsInMonth(subscriptions, cursor);
-  const columns = WEEKDAYS.map((_, columnIndex) =>
+  const columns = weekdays.map((_, columnIndex) =>
     days.filter((_, index) => index % 7 === columnIndex),
   );
   const rows = columns[0]?.length ?? 0;
@@ -401,7 +409,7 @@ function CalendarPage({
       </HStack>
 
       <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
-        {WEEKDAYS.map((weekday) => (
+        {weekdays.map((weekday) => (
           <Text
             key={weekday}
             modifiers={[
@@ -420,7 +428,7 @@ function CalendarPage({
         <HStack spacing={0} modifiers={[frame({ maxWidth: 9999 })]}>
           {columns.map((column, columnIndex) => (
             <VStack
-              key={WEEKDAYS[columnIndex]}
+              key={weekdays[columnIndex]}
               spacing={0}
               modifiers={[frame({ maxWidth: 9999 })]}
             >

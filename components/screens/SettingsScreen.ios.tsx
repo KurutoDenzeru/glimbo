@@ -35,17 +35,25 @@ import { useApp } from '@/lib/app-context';
 import { backupFilename } from '@/lib/backup';
 import { confirmAction } from '@/lib/confirm';
 import { pickBackup, shareBackup } from '@/lib/data-transfer';
+import { BILLING_CYCLES, CYCLE_LABELS, type BillingCycle } from '@/lib/billing';
+import type { UpcomingSort } from '@/lib/calendar-view';
 import { CURRENCIES, CURRENCY_LABELS } from '@/lib/money';
 import { useResponsiveLayout } from '@/lib/responsive';
 import { settingsSection, type SettingsSectionId } from '@/lib/settings-sections';
+import { REMINDER_MODE_VALUES } from '@/db/schema';
 import {
   APPEARANCE_VALUES,
+  CATEGORIES,
   FONT_SIZE_LABELS,
   FONT_SIZE_VALUES,
+  REMINDER_MODE_LABELS,
   TIME_FORMAT_LABELS,
   TIME_FORMAT_VALUES,
+  WEEK_START_LABELS,
+  WEEK_START_VALUES,
   type Appearance,
   type TimeFormat,
+  type WeekStart,
 } from '@/lib/validation';
 import { appBuildVersion, appManifestId, appRuntimeVersion, appVersion } from '@/lib/version';
 
@@ -268,6 +276,14 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
               if (value !== settings.reduceMotion) updateSettings({ reduceMotion: value });
             }}
           />
+          <Toggle
+            label="Haptics"
+            systemImage="hand.tap"
+            isOn={settings.haptics}
+            onIsOnChange={(value) => {
+              if (value !== settings.haptics) updateSettings({ haptics: value });
+            }}
+          />
         </Section>
         ) : null}
 
@@ -290,6 +306,89 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
               if (value !== settings.appLock) updateSettings({ appLock: value });
             }}
           />
+        </Section>
+        ) : null}
+
+        {section === 'preferences' ? (
+        <Section
+          header={
+            <SectionHeader
+              icon="plus.circle"
+              title="New subscriptions"
+              color={palette.accent}
+              ink={palette.ink}
+            />
+          }
+          footer={
+            <Text modifiers={[font({ size: 12 }), foregroundStyle(iosSecondary)]}>
+              Defaults for the Add subscription form.
+            </Text>
+          }
+        >
+          <Picker
+            label="Billing cycle"
+            selection={settings.defaultBillingCycle}
+            onSelectionChange={(value) => {
+              if (value !== settings.defaultBillingCycle) {
+                updateSettings({ defaultBillingCycle: value as BillingCycle });
+              }
+            }}
+            modifiers={[pickerStyle('menu')]}
+          >
+            {BILLING_CYCLES.map((cycle) => (
+              <Text key={cycle} modifiers={[tag(cycle)]}>
+                {CYCLE_LABELS[cycle]}
+              </Text>
+            ))}
+          </Picker>
+          <Picker
+            label="Category"
+            selection={settings.defaultCategory}
+            onSelectionChange={(value) => {
+              if (value !== settings.defaultCategory) {
+                updateSettings({ defaultCategory: value as string });
+              }
+            }}
+            modifiers={[pickerStyle('menu')]}
+          >
+            {CATEGORIES.map((category) => (
+              <Text key={category} modifiers={[tag(category)]}>
+                {category}
+              </Text>
+            ))}
+          </Picker>
+          <Picker
+            label="Reminder mode"
+            selection={settings.defaultReminderMode}
+            onSelectionChange={(value) => {
+              if (value !== settings.defaultReminderMode) {
+                updateSettings({ defaultReminderMode: value as typeof settings.defaultReminderMode });
+              }
+            }}
+            modifiers={[pickerStyle('menu')]}
+          >
+            {REMINDER_MODE_VALUES.map((mode) => (
+              <Text key={mode} modifiers={[tag(mode)]}>
+                {REMINDER_MODE_LABELS[mode]}
+              </Text>
+            ))}
+          </Picker>
+          <Picker
+            label="Upcoming sort"
+            selection={settings.defaultSort}
+            onSelectionChange={(value) => {
+              if (value !== settings.defaultSort) {
+                updateSettings({ defaultSort: value as UpcomingSort });
+              }
+            }}
+            modifiers={[pickerStyle('menu')]}
+          >
+            {(['date', 'price', 'name'] as UpcomingSort[]).map((value) => (
+              <Text key={value} modifiers={[tag(value)]}>
+                {value === 'date' ? 'By date' : value === 'price' ? 'By price' : 'By name'}
+              </Text>
+            ))}
+          </Picker>
         </Section>
         ) : null}
 
@@ -436,6 +535,22 @@ export function SettingsScreen({ section }: { section: SettingsSectionId }) {
             </Text>
           }
         >
+          <Picker
+            label="First day of week"
+            selection={settings.weekStartsOn}
+            onSelectionChange={(value) => {
+              if (value !== settings.weekStartsOn) {
+                updateSettings({ weekStartsOn: value as WeekStart });
+              }
+            }}
+            modifiers={[pickerStyle('menu')]}
+          >
+            {WEEK_START_VALUES.map((value) => (
+              <Text key={value} modifiers={[tag(value)]}>
+                {WEEK_START_LABELS[value]}
+              </Text>
+            ))}
+          </Picker>
           <HStack spacing={8}>
             <Image systemName="calendar.badge.checkmark" size={16} color={palette.accent} />
             <Text modifiers={[font({ size: 14 }), foregroundStyle(palette.ink)]}>

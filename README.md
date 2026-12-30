@@ -1,8 +1,8 @@
 # 📡 Glimbo — Local-First Subscription Tracker
 
 [![Expo](https://shieldcn.dev/badge/Expo-SDK%2058-000020.svg?variant=branded&size=xs&logo=expo)](https://docs.expo.dev)
-[![React Native](https://shieldcn.dev/badge/React%20Native-0.88-61dafb.svg?variant=branded&size=xs&logo=react)](https://reactnative.dev)
-[![TypeScript](https://shieldcn.dev/badge/TypeScript-strict-3178c6.svg?variant=branded&size=xs&logo=typescript)](https://www.typescriptlang.org)
+[![React Native](https://shieldcn.dev/badge/React%20Native.svg?variant=branded&size=xs&logo=react)](https://reactnative.dev)
+[![TypeScript](https://shieldcn.dev/badge/TypeScript.svg?variant=branded&size=xs&logo=typescript)](https://www.typescriptlang.org)
 [![Platforms](https://shieldcn.dev/badge/platforms-iOS%20%7C%20Android%20%7C%20Web-0e7c66.svg?variant=branded&size=xs&logo=expo)](#-getting-started)
 [![Apache-2.0](https://shieldcn.dev/badge/license-Apache--2.0-2563eb.svg?variant=branded&size=xs&logo=opensourceinitiative)](./LICENSE)
 

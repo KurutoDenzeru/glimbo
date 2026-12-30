@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
+import { useApp } from '@/lib/app-context';
 import type { Subscription } from '@/db/schema';
 import {
   formatRenewalDay,
@@ -46,8 +47,9 @@ export function UpcomingList({
   month,
 }: UpcomingListProps) {
   const colors = useWebColors();
+  const { settings } = useApp();
   const styles = createStyles(colors);
-  const [sort, setSort] = useState<UpcomingSort>('date');
+  const [sort, setSort] = useState<UpcomingSort>(settings.defaultSort);
   const source = month ? monthSchedule(subscriptions, today, month) : upcomingSchedule(subscriptions, today);
   const sorted = sortUpcoming(source, sort);
   const current = monthOf(today);

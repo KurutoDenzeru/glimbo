@@ -42,6 +42,7 @@ import {
   syncAllNotifications,
 } from './notifications';
 import { detectLocaleDefaults } from './locale';
+import { setHapticsEnabled } from './haptics';
 import { syncRenewalWidget } from './widget-sync';
 import { DEFAULT_SETTINGS, parseSettings, settingsToRows, type AppSettings } from './settings';
 import { subscriptionInputSchema, type SubscriptionInput } from './validation';
@@ -474,6 +475,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     syncRenewalWidget(subscriptions, settings.currency);
   }, [subscriptions, settings.currency]);
+
+  useEffect(() => {
+    setHapticsEnabled(settings.haptics);
+  }, [settings.haptics]);
 
   useEffect(() => {
     if (!settings.appLock) return;

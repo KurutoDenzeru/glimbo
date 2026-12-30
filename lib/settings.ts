@@ -1,14 +1,22 @@
+import { BILLING_CYCLES, type BillingCycle } from './billing';
+import type { UpcomingSort } from './calendar-view';
+import { REMINDER_MODE_VALUES } from '@/db/schema';
 import { CURRENCIES, type Currency } from './money';
 import {
+  CATEGORIES,
   parseAppearance,
   parseBooleanSetting,
   parseFontSize,
   parseNumberSetting,
   parseTimeFormat,
+  parseWeekStart,
   type Appearance,
   type FontSize,
   type TimeFormat,
+  type WeekStart,
 } from './validation';
+
+export type ReminderMode = (typeof REMINDER_MODE_VALUES)[number];
 
 export interface AppSettings {
   appearance: Appearance;
@@ -16,11 +24,17 @@ export interface AppSettings {
   fontSize: FontSize;
   highContrast: boolean;
   reduceMotion: boolean;
+  haptics: boolean;
   currency: Currency;
   timeFormat: TimeFormat;
   reminderDays: number;
   reminderHour: number;
   reminderMinute: number;
+  weekStartsOn: WeekStart;
+  defaultBillingCycle: BillingCycle;
+  defaultCategory: string;
+  defaultReminderMode: ReminderMode;
+  defaultSort: UpcomingSort;
   calendarId: string;
   appLock: boolean;
   onboardingComplete: boolean;
@@ -32,11 +46,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 'medium',
   highContrast: false,
   reduceMotion: false,
+  haptics: true,
   currency: 'USD',
   timeFormat: '12h',
   reminderDays: 1,
   reminderHour: 9,
   reminderMinute: 0,
+  weekStartsOn: 'monday',
+  defaultBillingCycle: 'monthly',
+  defaultCategory: 'AI',
+  defaultReminderMode: 'both',
+  defaultSort: 'date',
   calendarId: '',
   appLock: false,
   onboardingComplete: false,
@@ -55,6 +75,7 @@ export function parseSettings(raw: Record<string, string>): AppSettings {
     fontSize: parseFontSize(raw.font_size),
     highContrast: parseBooleanSetting(raw.high_contrast),
     reduceMotion: parseBooleanSetting(raw.reduce_motion),
+    haptics: raw.haptics === undefined ? DEFAULT_SETTINGS.haptics : parseBooleanSetting(raw.haptics),
     currency,
     timeFormat: parseTimeFormat(raw.time_format),
     reminderDays: Math.min(
@@ -63,6 +84,20 @@ export function parseSettings(raw: Record<string, string>): AppSettings {
     ),
     reminderHour,
     reminderMinute,
+    weekStartsOn: parseWeekStart(raw.week_starts_on),
+    defaultBillingCycle: BILLING_CYCLES.includes(raw.default_billing_cycle as BillingCycle)
+      ? (raw.default_billing_cycle as BillingCycle)
+      : DEFAULT_SETTINGS.defaultBillingCycle,
+    defaultCategory: CATEGORIES.includes(raw.default_category ?? '')
+      ? (raw.default_category as string)
+      : DEFAULT_SETTINGS.defaultCategory,
+    defaultReminderMode: REMINDER_MODE_VALUES.includes(raw.default_reminder_mode as ReminderMode)
+      ? (raw.default_reminder_mode as ReminderMode)
+      : DEFAULT_SETTINGS.defaultReminderMode,
+    defaultSort:
+      raw.default_sort === 'price' || raw.default_sort === 'name'
+        ? raw.default_sort
+        : DEFAULT_SETTINGS.defaultSort,
     calendarId: raw.calendar_id ?? '',
     appLock: parseBooleanSetting(raw.app_lock),
     onboardingComplete: parseBooleanSetting(raw.onboarding_complete),
@@ -76,6 +111,7 @@ export function settingsToRows(settings: Partial<AppSettings>): Record<string, s
   if (settings.fontSize !== undefined) rows.font_size = settings.fontSize;
   if (settings.highContrast !== undefined) rows.high_contrast = settings.highContrast ? '1' : '0';
   if (settings.reduceMotion !== undefined) rows.reduce_motion = settings.reduceMotion ? '1' : '0';
+  if (settings.haptics !== undefined) rows.haptics = settings.haptics ? '1' : '0';
   if (settings.currency !== undefined) rows.currency = settings.currency;
   if (settings.timeFormat !== undefined) rows.time_format = settings.timeFormat;
   if (settings.reminderDays !== undefined) rows.reminder_days = String(settings.reminderDays);
@@ -84,6 +120,15 @@ export function settingsToRows(settings: Partial<AppSettings>): Record<string, s
     const minute = settings.reminderMinute ?? DEFAULT_SETTINGS.reminderMinute;
     rows.reminder_time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   }
+  if (settings.weekStartsOn !== undefined) rows.week_starts_on = settings.weekStartsOn;
+  if (settings.defaultBillingCycle !== undefined) {
+    rows.default_billing_cycle = settings.defaultBillingCycle;
+  }
+  if (settings.defaultCategory !== undefined) rows.default_category = settings.defaultCategory;
+  if (settings.defaultReminderMode !== undefined) {
+    rows.default_reminder_mode = settings.defaultReminderMode;
+  }
+  if (settings.defaultSort !== undefined) rows.default_sort = settings.defaultSort;
   if (settings.calendarId !== undefined) rows.calendar_id = settings.calendarId;
   if (settings.appLock !== undefined) rows.app_lock = settings.appLock ? '1' : '0';
   if (settings.onboardingComplete !== undefined) {
