@@ -17,6 +17,7 @@ import {
   CALENDAR_FLAP_MAX,
   CALENDAR_FLAP_RATIO,
   CALENDAR_FLIP_MS,
+  CALENDAR_RING_COUNT,
 } from '@/lib/calendar-flip';
 import { tapHaptic } from '@/lib/haptics';
 import {
@@ -31,7 +32,7 @@ import {
 import { useWebColors } from '@/lib/web-theme';
 import { radius, type ThemeColors } from '@/lib/theme';
 
-const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const RINGS = Array.from({ length: CALENDAR_RING_COUNT }, (_, index) => index);
 const CELL_HEIGHT = 54;
 
 

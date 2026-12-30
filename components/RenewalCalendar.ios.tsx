@@ -42,6 +42,7 @@ import {
   CALENDAR_FLAP_MAX,
   CALENDAR_FLAP_RATIO,
   CALENDAR_FLIP_MS,
+  CALENDAR_RING_COUNT,
 } from '@/lib/calendar-flip';
 import { tapHaptic } from '@/lib/haptics';
 import type { Subscription } from '@/db/schema';
@@ -58,7 +59,7 @@ import {
 import { parseISODate } from '@/lib/billing';
 import { formatMoney } from '@/lib/money';
 
-const RINGS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const RINGS = Array.from({ length: CALENDAR_RING_COUNT }, (_, index) => index);
 
 
 interface RenewalCalendarProps {
@@ -240,11 +241,12 @@ export function RenewalCalendar({
             modifiers={[
               frame({ maxWidth: 9999 }),
               frame({ height: Math.max(0, peelHeight), alignment: forward ? 'top' : 'bottom' }),
+              offset({ y: forward ? 0 : Math.max(0, foldHeight - peelHeight) }),
               clipped(true),
               background(palette.surface, shapes.roundedRectangle({ cornerRadius: 24 })),
               shadow({ radius: 14, x: 0, y: 8, color: '#00000030' }),
               zIndex(3),
-              animation(Animation.linear({ duration: 0.76 }), peel),
+              animation(Animation.easeInOut({ duration: CALENDAR_FLIP_MS / 1000 }), peel),
             ]}
           >
             <VStack
@@ -293,7 +295,25 @@ export function RenewalCalendar({
               shadow({ radius: 10, x: 0, y: 5, color: '#00000030' }),
               offset({ y: flapY }),
               zIndex(4),
-              animation(Animation.linear({ duration: 0.76 }), peel),
+              animation(Animation.easeInOut({ duration: CALENDAR_FLIP_MS / 1000 }), peel),
+            ]}
+          >
+            {null}
+          </VStack>
+        ) : null}
+        {animating ? (
+          <VStack
+            spacing={0}
+            modifiers={[
+              frame({ maxWidth: 9999 }),
+              frame({ height: 6 }),
+              background(palette.surface, shapes.capsule()),
+              strokeBorder({ content: palette.hairline, shape: 'capsule' }),
+              offset({
+                y: Math.max(0, (forward ? peelHeight : foldHeight - peelHeight) - 3),
+              }),
+              zIndex(4),
+              animation(Animation.easeInOut({ duration: CALENDAR_FLIP_MS / 1000 }), peel),
             ]}
           >
             {null}

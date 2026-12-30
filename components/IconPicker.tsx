@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BrandIcon } from '@/components/BrandIcon';
 import { useApp } from '@/lib/app-context';
 import { searchBrands } from '@/lib/catalog';
@@ -106,58 +106,58 @@ export function IconPickerPage({
           />
         </View>
       </View>
-      <ScrollView
+      <FlatList
         style={{ flex: 1 }}
+        data={options}
+        keyExtractor={(option) => option.id}
+        numColumns={4}
+        initialNumToRender={16}
+        maxToRenderPerBatch={16}
+        windowSize={5}
         contentContainerStyle={styles.pageContent}
         keyboardShouldPersistTaps="handled"
-      >
-        {options.length === 0 ? (
-          <Text style={styles.empty}>No services match that search.</Text>
-        ) : (
-          <View style={styles.grid}>
-            {options.map((option) => {
-              const selected = value === option.id;
-              return (
-                <View key={option.id} style={styles.cell}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Select ${option.label} icon`}
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      tapHaptic();
-                      onSelect(option.id);
-                    }}
-                    style={({ pressed }) => [
-                      styles.option,
-                      selected && styles.optionSelected,
-                      pressed && { opacity: 0.65 },
-                    ]}
-                  >
-                    <BrandIcon
-                      name={
-                        option.brandId && option.brandId !== 'custom'
-                          ? option.label
-                          : name || 'New'
-                      }
-                      brandId={option.brandId}
-                      brandImage={option.brandImage}
-                      brandColor={option.brandColor}
-                      category={option.category}
-                      size={40}
-                    />
-                    <Text
-                      numberOfLines={2}
-                      style={[styles.optionLabel, selected && styles.optionLabelSelected]}
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        )}
-      </ScrollView>
+        ListEmptyComponent={<Text style={styles.empty}>No services match that search.</Text>}
+        renderItem={({ item: option }) => {
+          const selected = value === option.id;
+          return (
+            <View style={styles.cell}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Select ${option.label} icon`}
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  tapHaptic();
+                  onSelect(option.id);
+                }}
+                style={({ pressed }) => [
+                  styles.option,
+                  selected && styles.optionSelected,
+                  pressed && { opacity: 0.65 },
+                ]}
+              >
+                <BrandIcon
+                  name={
+                    option.brandId && option.brandId !== 'custom'
+                      ? option.label
+                      : name || 'New'
+                  }
+                  brandId={option.brandId}
+                  brandImage={option.brandImage}
+                  brandColor={option.brandColor}
+                  category={option.category}
+                  size={40}
+                />
+                <Text
+                  numberOfLines={2}
+                  style={[styles.optionLabel, selected && styles.optionLabelSelected]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            </View>
+          );
+        }}
+      />
     </View>
   );
 }
@@ -219,7 +219,6 @@ function createStyles(colors: ThemeColors, settings: Pick<AppSettings, 'fontSize
       textAlign: 'center',
       paddingVertical: spacing.md,
     },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
     cell: { width: '25%', paddingHorizontal: 4, paddingVertical: 4 },
     option: {
       alignItems: 'center',
