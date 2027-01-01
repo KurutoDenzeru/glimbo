@@ -4,24 +4,32 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-const root = process.cwd();
-const modulesDir = join(root, 'node_modules');
-if (!existsSync(modulesDir)) {
-  console.log('No node_modules to clean.');
-  process.exit(0);
-}
-
-let removed = 0;
-let freedDirs = 0;
-for (const entry of readdirSync(modulesDir, { withFileTypes: true })) {
-  if (!entry.isDirectory()) continue;
-  for (const sub of ['android/build', 'android/.cxx']) {
-    const dir = join(modulesDir, entry.name, sub);
-    if (existsSync(dir)) {
-      rmSync(dir, { recursive: true, force: true });
-      freedDirs += 1;
+export function removeIntermediateDirs(root) {
+  const modulesDir = join(root, 'node_modules');
+  if (!existsSync(modulesDir)) return 0;
+  let removed = 0;
+  const stack = [modulesDir];
+  while (stack.length) {
+    const dir = stack.pop();
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const child = join(dir, entry.name);
+      if (entry.name === 'android' && readdirSync(child).length) {
+        for (const sub of ['build', '.cxx']) {
+          const target = join(child, sub);
+          if (existsSync(target)) {
+            rmSync(target, { recursive: true, force: true });
+            removed += 1;
+          }
+        }
+      }
+      if (entry.name !== 'build' && entry.name !== '.cxx') stack.push(child);
     }
   }
+  return removed;
 }
 
-console.log(`Removed ${freedDirs} intermediate directories.`);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const count = removeIntermediateDirs(process.cwd());
+  console.log(count ? `Removed ${count} intermediate directories.` : 'No intermediate directories found.');
+}

@@ -49,7 +49,8 @@
   },
   "scripts": {
     "start": "bunx --bun expo start",
-    "android": "bunx --bun expo run:android",
+    "android": "node scripts/run-android.mjs",
+    "android:release": "node scripts/run-android.mjs --release",
     "ios": "bunx --bun expo run:ios",
     "web": "bunx --bun expo start --web",
     "typecheck": "tsc --noEmit",
